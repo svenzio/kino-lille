@@ -1,10 +1,10 @@
-# Cahier des Charges — Projet HTML / CSS : Kino Lille
+# Cahier des Charges - Projet HTML / CSS : Kino Lille
 
 ## 1. Définition du projet
 * **Nom du site :** Kino Lille
 * **Éditeur du site (fictif) :** Association culturelle *Kino Lille*, salle de cinéma indépendant art & essai et ciné-club situé au 14 Rue Léon Gambetta à Lille (quartier Wazemmes).
 * **Auteur :** SEDDIK Mohamed-Anis (L1 Informatique)
-* **Formation :** École du Numérique (EDN) — Université Catholique de Lille (Projet Techno Web encadré par Faiza AJMI).
+* **Formation :** École du Numérique (EDN) - Université Catholique de Lille (Projet Techno Web encadré par Faiza AJMI).
 
 ## 2. Objet du site
 Présenter la programmation mensuelle d'un ciné-club indépendant lillois et proposer aux membres une véritable archive cinématographique interactive :

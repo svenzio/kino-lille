@@ -1,4 +1,4 @@
-# Kino Lille — Salle & Archive de Cinéma
+# Kino Lille - Salle & Archive de Cinéma
 
 Site web réalisé dans le cadre du projet de Techno Web (HTML / CSS) en **L1 Informatique** à l'Université Catholique de Lille par **SEDDIK Mohamed-Anis**.
 
