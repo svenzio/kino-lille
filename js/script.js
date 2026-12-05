@@ -3,7 +3,7 @@ let minuteurHero = null;
 let delaiVideoHero = null;
 let delaiAffichageHero = null;
 let lecteurHeroYT = null;
-let sonHeroActif = false;
+let sonHeroActif = true;
 let modeCompte = 'connexion';
 let actionApresConnexion = null;
 let compteurLecteurYT = 0;
@@ -489,6 +489,7 @@ function initialiserHero(filmsHero) {
   });
 
   if (btnSon) {
+    btnSon.textContent = sonHeroActif ? 'Son : actif' : 'Son : coupé';
     btnSon.addEventListener('click', function () {
       sonHeroActif = !sonHeroActif;
       btnSon.textContent = sonHeroActif ? 'Son : actif' : 'Son : coupé';
@@ -535,6 +536,16 @@ function initialiserHero(filmsHero) {
       afficherSlide(suivant);
     }, 25000);
   }
+
+  document.addEventListener(
+    'pointerdown',
+    function () {
+      if (sonHeroActif && lecteurHeroYT && typeof lecteurHeroYT.unMute === 'function') {
+        lecteurHeroYT.unMute();
+      }
+    },
+    { once: true }
+  );
 
   afficherSlide(0);
   relancerMinuteur();
@@ -621,7 +632,11 @@ function creerCarteFilm(film) {
           },
           events: {
             onReady: function (event) {
-              event.target.mute();
+              if (sonHeroActif) {
+                event.target.unMute();
+              } else {
+                event.target.mute();
+              }
               event.target.playVideo();
             },
             onStateChange: function (event) {
