@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=13">
+  <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 <body>
   <header class="entete entete-solide">
@@ -144,12 +144,32 @@
                 </span>
                 <h3>Horaires &amp; Séances</h3>
               </div>
-              <ul class="liste-horaires">
-                <li class="jour-ferme"><span>Lundi - Mardi</span><strong>Fermé</strong></li>
-                <li><span>Mercredi - Vendredi</span><strong>18h30 · 20h30</strong></li>
-                <li><span>Samedi</span><strong>16h00 · 18h30 · 20h30</strong></li>
-                <li><span>Dimanche</span><strong>14h30 · 17h30 · 20h00</strong></li>
-              </ul>
+              <table class="tableau-horaires">
+                <thead>
+                  <tr>
+                    <th>Jours</th>
+                    <th>Séances</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="jour-ferme">
+                    <td>Lundi - Mardi</td>
+                    <td>Fermé</td>
+                  </tr>
+                  <tr>
+                    <td>Mercredi - Vendredi</td>
+                    <td>18h30 · 20h30</td>
+                  </tr>
+                  <tr>
+                    <td>Samedi</td>
+                    <td>16h00 · 18h30 · 20h30</td>
+                  </tr>
+                  <tr>
+                    <td>Dimanche</td>
+                    <td>14h30 · 17h30 · 20h00</td>
+                  </tr>
+                </tbody>
+              </table>
               <p class="note-salle">Toutes les projections sont diffusées en <strong>VOSTFR</strong>. Ouverture des portes 20 minutes avant chaque séance.</p>
             </article>
           </div>

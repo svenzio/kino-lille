@@ -1136,32 +1136,41 @@ body.page-sortie .barre-transition {
   text-transform: uppercase;
 }
 
-.liste-horaires {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.tableau-horaires {
+  width: 100%;
+  border-collapse: collapse;
   margin-bottom: 18px;
-  flex: 1;
-}
-
-.liste-horaires li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid var(--bordure);
   font-size: 13px;
 }
 
-.liste-horaires li strong {
+.tableau-horaires th {
+  text-align: left;
+  font-family: var(--police-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gris);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.tableau-horaires th:last-child,
+.tableau-horaires td:last-child {
+  text-align: right;
+}
+
+.tableau-horaires td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.tableau-horaires td:last-child {
   font-family: var(--police-mono);
   font-size: 12px;
   font-weight: 500;
 }
 
-.liste-horaires li.jour-ferme {
+.tableau-horaires tr.jour-ferme td {
   color: var(--gris);
 }
 
