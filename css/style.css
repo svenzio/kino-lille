@@ -619,6 +619,8 @@ main {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  clip-path: inset(0);
+  contain: paint;
   background-color: #000;
 }
 
@@ -640,6 +642,7 @@ main {
   opacity: 0;
   pointer-events: none;
   overflow: hidden;
+  clip-path: inset(0);
   z-index: 2;
   transition: opacity 0.45s ease;
 }
@@ -652,8 +655,8 @@ main {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(100% + 260px);
-  height: calc(100% + 160px);
+  width: 155%;
+  height: 155%;
   transform: translate(-50%, -50%);
   border: 0;
   pointer-events: none;
