@@ -3,7 +3,9 @@ let minuteurHero = null;
 let delaiVideoHero = null;
 let delaiAffichageHero = null;
 let lecteurHeroYT = null;
+let lecteurApercuActif = null;
 let sonHeroActif = true;
+let interactionUtilisateur = false;
 let modeCompte = 'connexion';
 let actionApresConnexion = null;
 let compteurLecteurYT = 0;
@@ -26,6 +28,24 @@ function quandYouTubePret(callback) {
     fileAttenteYT.push(callback);
   }
 }
+
+function peutActiverSon() {
+  return sonHeroActif && (interactionUtilisateur || (navigator.userActivation && navigator.userActivation.hasBeenActive));
+}
+
+function activerInteractionUtilisateur() {
+  if (interactionUtilisateur) return;
+  interactionUtilisateur = true;
+  if (!sonHeroActif) return;
+  if (lecteurApercuActif && typeof lecteurApercuActif.unMute === 'function') {
+    lecteurApercuActif.unMute();
+  } else if (lecteurHeroYT && typeof lecteurHeroYT.unMute === 'function') {
+    lecteurHeroYT.unMute();
+  }
+}
+
+document.addEventListener('pointerdown', activerInteractionUtilisateur, { once: true });
+document.addEventListener('keydown', activerInteractionUtilisateur, { once: true });
 
 function arreterVideoHero() {
   clearTimeout(delaiVideoHero);
@@ -308,8 +328,11 @@ function remplirConteneurFilms(idConteneur, listeFilms) {
   if (!conteneur) return;
 
   conteneur.innerHTML = '';
-  listeFilms.forEach(function (film) {
+  listeFilms.forEach(function (film, i) {
     conteneur.appendChild(creerCarteFilm(film));
+    if (i < 10) {
+      chercherBandeAnnonce(film);
+    }
   });
 }
 
@@ -401,7 +424,7 @@ function initialiserHero(filmsHero) {
           },
           events: {
             onReady: function (event) {
-              if (sonHeroActif) {
+              if (peutActiverSon()) {
                 event.target.unMute();
               } else {
                 event.target.mute();
@@ -413,7 +436,7 @@ function initialiserHero(filmsHero) {
                 clearTimeout(delaiAffichageHero);
                 delaiAffichageHero = setTimeout(function () {
                   zoneVideoFond.classList.add('actif');
-                }, 900);
+                }, 300);
               } else if (event.data === 0) {
                 event.target.seekTo(18);
                 event.target.playVideo();
@@ -537,15 +560,9 @@ function initialiserHero(filmsHero) {
     }, 25000);
   }
 
-  document.addEventListener(
-    'pointerdown',
-    function () {
-      if (sonHeroActif && lecteurHeroYT && typeof lecteurHeroYT.unMute === 'function') {
-        lecteurHeroYT.unMute();
-      }
-    },
-    { once: true }
-  );
+  filmsHero.forEach(function (f) {
+    chercherBandeAnnonce(f);
+  });
 
   afficherSlide(0);
   relancerMinuteur();
@@ -584,14 +601,15 @@ function creerCarteFilm(film) {
   article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
   const zoneApercu = article.querySelector('.apercu-video');
-  let minuteurSurvol = null;
   let minuteurAffichage = null;
   let lecteurYT = null;
 
   function arreterApercu() {
-    clearTimeout(minuteurSurvol);
     clearTimeout(minuteurAffichage);
     article.classList.remove('video-prete');
+    if (lecteurApercuActif === lecteurYT) {
+      lecteurApercuActif = null;
+    }
     if (lecteurYT && typeof lecteurYT.destroy === 'function') {
       try {
         lecteurYT.destroy();
@@ -599,68 +617,75 @@ function creerCarteFilm(film) {
     }
     lecteurYT = null;
     zoneApercu.innerHTML = '';
+    if (window.scrollY <= 480 && peutActiverSon() && lecteurHeroYT && typeof lecteurHeroYT.unMute === 'function') {
+      lecteurHeroYT.unMute();
+    }
   }
 
-  article.addEventListener('mouseenter', function () {
-    minuteurSurvol = setTimeout(async function () {
-      const youtubeId = await chercherBandeAnnonce(film);
-      if (!youtubeId || !article.matches(':hover')) return;
+  article.addEventListener('mouseenter', async function () {
+    if (lecteurYT) return;
+    if (lecteurHeroYT && typeof lecteurHeroYT.mute === 'function') {
+      lecteurHeroYT.mute();
+    }
 
-      quandYouTubePret(function () {
-        if (!article.matches(':hover')) return;
-        compteurLecteurYT += 1;
-        const idDiv = 'yt-apercu-' + compteurLecteurYT;
-        zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
+    const youtubeId = await chercherBandeAnnonce(film);
+    if (!youtubeId || !article.matches(':hover') || lecteurYT) return;
 
-        lecteurYT = new YT.Player(idDiv, {
-          width: '100%',
-          height: '380',
-          videoId: youtubeId,
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: {
-            autoplay: 1,
-            mute: 1,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            iv_load_policy: 3,
-            cc_load_policy: 0,
-            modestbranding: 1,
-            rel: 0,
-            playsinline: 1,
-            start: 20
-          },
-          events: {
-            onReady: function (event) {
-              if (sonHeroActif) {
-                event.target.unMute();
-              } else {
-                event.target.mute();
-              }
-              event.target.playVideo();
-            },
-            onStateChange: function (event) {
-              if (event.data === 1 && article.matches(':hover')) {
-                clearTimeout(minuteurAffichage);
-                minuteurAffichage = setTimeout(function () {
-                  if (article.matches(':hover')) {
-                    article.classList.add('video-prete');
-                  }
-                }, 800);
-              } else if (event.data === 0) {
-                event.target.seekTo(20);
-                event.target.playVideo();
-              } else {
-                article.classList.remove('video-prete');
-              }
-            },
-            onError: function () {
-              arreterApercu();
+    quandYouTubePret(function () {
+      if (!article.matches(':hover') || lecteurYT) return;
+      compteurLecteurYT += 1;
+      const idDiv = 'yt-apercu-' + compteurLecteurYT;
+      zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
+
+      lecteurYT = new YT.Player(idDiv, {
+        width: '100%',
+        height: '380',
+        videoId: youtubeId,
+        host: 'https://www.youtube-nocookie.com',
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1,
+          start: 20
+        },
+        events: {
+          onReady: function (event) {
+            lecteurApercuActif = event.target;
+            if (peutActiverSon()) {
+              event.target.unMute();
+            } else {
+              event.target.mute();
             }
+            event.target.playVideo();
+          },
+          onStateChange: function (event) {
+            if (event.data === 1 && article.matches(':hover')) {
+              clearTimeout(minuteurAffichage);
+              minuteurAffichage = setTimeout(function () {
+                if (article.matches(':hover')) {
+                  article.classList.add('video-prete');
+                }
+              }, 250);
+            } else if (event.data === 0) {
+              event.target.seekTo(20);
+              event.target.playVideo();
+            } else {
+              article.classList.remove('video-prete');
+            }
+          },
+          onError: function () {
+            arreterApercu();
           }
-        });
+        }
       });
-    }, 50);
+    });
   });
 
   article.addEventListener('mouseleave', arreterApercu);
