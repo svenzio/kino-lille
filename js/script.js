@@ -377,7 +377,7 @@ function initialiserHero(filmsHero) {
                 clearTimeout(delaiAffichageHero);
                 delaiAffichageHero = setTimeout(function () {
                   zoneVideoFond.classList.add('actif');
-                }, 1200);
+                }, 1700);
               } else if (event.data === 0) {
                 event.target.seekTo(18);
                 event.target.playVideo();
@@ -594,7 +594,7 @@ function creerCarteFilm(film) {
                   if (article.matches(':hover')) {
                     article.classList.add('video-prete');
                   }
-                }, 1200);
+                }, 1700);
               } else if (event.data === 0) {
                 event.target.seekTo(18);
                 event.target.playVideo();
