@@ -367,7 +367,7 @@ function initialiserHero(filmsHero) {
     arreterVideoHero();
     if (!zoneVideoFond) return;
 
-    const attente = typeof delaiMs === 'number' ? delaiMs : 10000;
+    const attente = typeof delaiMs === 'number' ? delaiMs : 3000;
 
     delaiVideoHero = setTimeout(async function () {
       delaiVideoHero = null;
@@ -533,7 +533,7 @@ function initialiserHero(filmsHero) {
     minuteurHero = setInterval(function () {
       const suivant = (filmCourantHero + 1) % filmsHero.length;
       afficherSlide(suivant);
-    }, 35000);
+    }, 25000);
   }
 
   afficherSlide(0);
