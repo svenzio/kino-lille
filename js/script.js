@@ -436,7 +436,7 @@ function initialiserHero(filmsHero) {
 
     document.getElementById('hero-image').src = film.imageHero || film.image;
     document.getElementById('hero-image').alt = 'Scène du film ' + film.titre;
-    document.getElementById('hero-seance').textContent = 'N°' + (index + 1) + ' DES TENDANCES · TMDB';
+    document.getElementById('hero-seance').textContent = 'N°' + (index + 1) + ' des tendances';
     document.getElementById('hero-titre').textContent = film.titre;
     document.getElementById('hero-match').textContent = (film.recommandation || 94) + '% Recommandé';
     document.getElementById('hero-annee').textContent = film.annee;
