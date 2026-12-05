@@ -5,6 +5,7 @@ const TMDB_POSTER = 'https://image.tmdb.org/t/p/w500';
 
 const cacheVideos = {};
 const cacheScenes = {};
+const cacheAffiches = {};
 
 const NOMS_GENRES = {
   28: 'Action',
@@ -224,6 +225,42 @@ async function chercherBandeAnnonce(film) {
 
   cacheVideos[film.id] = '';
   return '';
+}
+
+async function chercherAfficheFilm(titreFilm) {
+  const cle = titreFilm.trim().toLowerCase();
+  if (cacheAffiches[cle] !== undefined) {
+    return cacheAffiches[cle];
+  }
+
+  const local = FILMS_PAR_DEFAUT.find(function (f) {
+    return f.titre.toLowerCase() === cle;
+  });
+
+  if (tmdbActif()) {
+    const donnees = await appelerTMDB('/search/movie', 'query=' + encodeURIComponent(titreFilm.trim()));
+    if (donnees && donnees.results && donnees.results.length > 0) {
+      const film = donnees.results.find(function (r) {
+        return Boolean(r.poster_path || r.backdrop_path);
+      }) || donnees.results[0];
+
+      const info = {
+        affiche: film.poster_path ? TMDB_POSTER + film.poster_path : (film.backdrop_path ? TMDB_BACKDROP + film.backdrop_path : ''),
+        annee: film.release_date ? film.release_date.slice(0, 4) : '',
+        note: film.vote_average ? film.vote_average.toFixed(1) : ''
+      };
+      cacheAffiches[cle] = info;
+      return info;
+    }
+  }
+
+  const secours = {
+    affiche: local ? local.image : 'images/in-the-mood.jpg',
+    annee: local ? String(local.annee) : '',
+    note: local ? String(local.note) : ''
+  };
+  cacheAffiches[cle] = secours;
+  return secours;
 }
 
 async function chargerDetailsFilm(idFilm) {

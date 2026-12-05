@@ -390,6 +390,7 @@ function initialiserHero(filmsHero) {
             disablekb: 1,
             fs: 0,
             iv_load_policy: 3,
+            cc_load_policy: 0,
             modestbranding: 1,
             rel: 0,
             playsinline: 1,
@@ -546,9 +547,9 @@ function creerCarteFilm(film) {
   article.innerHTML =
     '<div class="cadre-image">' +
       '<img src="' + film.image + '" alt="Scène de ' + film.titre + '" loading="lazy">' +
-      '<div class="apercu-video"></div>' +
       '<span class="badge-format">' + film.format + '</span>' +
-      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU</span>' +
+      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU HD</span>' +
+      '<div class="points-scenes"></div>' +
     '</div>' +
     '<div class="carte-infos">' +
       '<h3 class="film-titre">' + film.titre + '</h3>' +
@@ -568,79 +569,41 @@ function creerCarteFilm(film) {
 
   article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
-  const zoneApercu = article.querySelector('.apercu-video');
-  let minuteurSurvol = null;
-  let minuteurAffichage = null;
-  let lecteurYT = null;
+  const imageEl = article.querySelector('.cadre-image img');
+  const pointsEl = article.querySelector('.points-scenes');
+  let minuteurScenes = null;
 
   function arreterApercu() {
-    clearTimeout(minuteurSurvol);
-    clearTimeout(minuteurAffichage);
-    article.classList.remove('video-prete');
-    if (lecteurYT && typeof lecteurYT.destroy === 'function') {
-      try {
-        lecteurYT.destroy();
-      } catch (e) {}
-    }
-    lecteurYT = null;
-    zoneApercu.innerHTML = '';
+    clearInterval(minuteurScenes);
+    article.classList.remove('en-apercu');
+    imageEl.src = film.image;
+    pointsEl.innerHTML = '';
   }
 
-  article.addEventListener('mouseenter', function () {
-    minuteurSurvol = setTimeout(async function () {
-      const youtubeId = await chercherBandeAnnonce(film);
-      if (!youtubeId || !article.matches(':hover')) return;
+  article.addEventListener('mouseenter', async function () {
+    const scenes = await chargerScenesFilm(film);
+    if (!article.matches(':hover')) return;
 
-      quandYouTubePret(function () {
-        if (!article.matches(':hover')) return;
-        compteurLecteurYT += 1;
-        const idDiv = 'yt-apercu-' + compteurLecteurYT;
-        zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
+    article.classList.add('en-apercu');
 
-        lecteurYT = new YT.Player(idDiv, {
-          width: '100%',
-          height: '100%',
-          videoId: youtubeId,
-          host: 'https://www.youtube-nocookie.com',
-          playerVars: {
-            autoplay: 1,
-            mute: 1,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            iv_load_policy: 3,
-            modestbranding: 1,
-            rel: 0,
-            playsinline: 1,
-            start: 18
-          },
-          events: {
-            onReady: function (event) {
-              event.target.mute();
-              event.target.playVideo();
-            },
-            onStateChange: function (event) {
-              if (event.data === 1 && article.matches(':hover')) {
-                clearTimeout(minuteurAffichage);
-                minuteurAffichage = setTimeout(function () {
-                  if (article.matches(':hover')) {
-                    article.classList.add('video-prete');
-                  }
-                }, 1700);
-              } else if (event.data === 0) {
-                event.target.seekTo(18);
-                event.target.playVideo();
-              } else {
-                article.classList.remove('video-prete');
-              }
-            },
-            onError: function () {
-              arreterApercu();
-            }
-          }
-        });
-      });
-    }, 400);
+    if (scenes.length > 1) {
+      let idx = 0;
+
+      function majPoints() {
+        pointsEl.innerHTML = scenes
+          .map(function (_, i) {
+            return '<span class="point-scene ' + (i === idx ? 'actif' : '') + '"></span>';
+          })
+          .join('');
+      }
+
+      majPoints();
+      minuteurScenes = setInterval(function () {
+        idx = (idx + 1) % scenes.length;
+        imageEl.src = scenes[idx];
+        majPoints();
+      }, 1500);
+    }
   });
 
   article.addEventListener('mouseleave', arreterApercu);
@@ -932,6 +895,11 @@ async function initialiserPageCritiques() {
   const confirmation = document.getElementById('message-confirmation');
   const statutBdd = document.getElementById('statut-bdd');
   const btnOuvrirCo = document.getElementById('btn-ouvrir-connexion-critique');
+  const champFilm = document.getElementById('critique-film');
+  const champNote = document.getElementById('critique-note');
+  const boutonsEtoiles = document.querySelectorAll('#selecteur-etoiles .etoile-btn');
+  const texteNote = document.getElementById('texte-note-choix');
+  const blocApercuForm = document.getElementById('apercu-film-form');
 
   if (statutBdd) {
     statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
@@ -945,26 +913,85 @@ async function initialiserPageCritiques() {
     });
   }
 
+  boutonsEtoiles.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const valeur = Number(btn.dataset.val);
+      champNote.value = String(valeur);
+      if (texteNote) texteNote.textContent = valeur + ' / 5';
+      boutonsEtoiles.forEach(function (b) {
+        b.classList.toggle('active', Number(b.dataset.val) <= valeur);
+      });
+    });
+  });
+
+  let minuteurApercuForm = null;
+  if (champFilm && blocApercuForm) {
+    champFilm.addEventListener('input', function () {
+      clearTimeout(minuteurApercuForm);
+      const valeur = champFilm.value.trim();
+      if (valeur.length < 2) {
+        blocApercuForm.style.display = 'none';
+        return;
+      }
+      minuteurApercuForm = setTimeout(async function () {
+        const info = await chercherAfficheFilm(valeur);
+        if (info && info.affiche) {
+          document.getElementById('apercu-film-img').src = info.affiche;
+          document.getElementById('apercu-film-nom').textContent = valeur;
+          document.getElementById('apercu-film-meta').textContent =
+            (info.annee ? info.annee : '') + (info.note ? ' · TMDB ' + info.note : '');
+          blocApercuForm.style.display = 'flex';
+        }
+      }, 450);
+    });
+  }
+
   mettreAJourVerrouCritiques();
+
+  function genererEtoiles(note) {
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+      html += '<span class="' + (i <= note ? 'etoile-pleine' : 'etoile-vide') + '">&#9733;</span>';
+    }
+    return html;
+  }
 
   async function afficherCritiques() {
     const critiques = await lireCritiques();
     conteneur.innerHTML = '';
 
-    critiques.forEach(function (c) {
+    for (let i = 0; i < critiques.length; i++) {
+      const c = critiques[i];
+      const infoFilm = await chercherAfficheFilm(c.film);
+      const initiale = (c.auteur || 'K').trim().charAt(0).toUpperCase();
+
       const article = document.createElement('article');
       article.className = 'carte-critique';
       article.innerHTML =
-        '<div class="critique-haut">' +
-          '<h3 class="critique-film">' + c.film + '</h3>' +
-          '<span class="critique-note">NOTE ' + c.note + ' / 5</span>' +
+        '<div class="critique-affiche">' +
+          '<img src="' + (infoFilm.affiche || 'images/in-the-mood.jpg') + '" alt="Affiche de ' + c.film + '" loading="lazy">' +
         '</div>' +
-        '<p class="critique-texte"></p>' +
-        '<p class="critique-auteur">PAR ' + c.auteur + ' · LE ' + c.date + '</p>';
+        '<div class="critique-corps">' +
+          '<div class="critique-haut">' +
+            '<div>' +
+              '<h3 class="critique-film">' + c.film + '</h3>' +
+              (infoFilm.annee ? '<span class="critique-annee">' + infoFilm.annee + (infoFilm.note ? ' · TMDB ' + infoFilm.note : '') + '</span>' : '') +
+            '</div>' +
+            '<div class="critique-note-bloc">' +
+              '<span class="critique-etoiles">' + genererEtoiles(Number(c.note)) + '</span>' +
+              '<span class="critique-note">' + c.note + ' / 5</span>' +
+            '</div>' +
+          '</div>' +
+          '<p class="critique-texte"></p>' +
+          '<div class="critique-pied">' +
+            '<span class="avatar-auteur">' + initiale + '</span>' +
+            '<span class="critique-auteur">Par <strong>' + c.auteur + '</strong> · le ' + c.date + '</span>' +
+          '</div>' +
+        '</div>';
 
       article.querySelector('.critique-texte').textContent = c.texte;
       conteneur.appendChild(article);
-    });
+    }
   }
 
   if (formulaire) {
@@ -972,8 +999,8 @@ async function initialiserPageCritiques() {
       e.preventDefault();
 
       const res = await ajouterCritique({
-        film: document.getElementById('critique-film').value.trim(),
-        note: document.getElementById('critique-note').value,
+        film: champFilm.value.trim(),
+        note: champNote.value,
         texte: document.getElementById('critique-texte').value.trim()
       });
 
@@ -982,8 +1009,9 @@ async function initialiserPageCritiques() {
         return;
       }
 
-      document.getElementById('critique-film').value = '';
+      champFilm.value = '';
       document.getElementById('critique-texte').value = '';
+      if (blocApercuForm) blocApercuForm.style.display = 'none';
       confirmation.classList.add('visible');
       setTimeout(function () {
         confirmation.classList.remove('visible');

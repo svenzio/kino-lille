@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <header class="entete entete-solide">
@@ -67,16 +67,34 @@
           <div class="liste-critiques" id="liste-critiques"></div>
 
           <aside class="formulaire-boite">
-            <h2 class="titre-mono" style="margin-bottom: 22px;">PUBLIER UNE CRITIQUE</h2>
+            <div class="entete-publier">
+              <p class="titre-mono">NOUVEL AVIS</p>
+              <h2 class="titre-publier">Publier une critique</h2>
+            </div>
 
             <div class="verrou-critique" id="verrou-critique">
-              <p>Vous devez posséder un compte Kino Lille pour publier une critique dans la base de données.</p>
-              <button type="button" class="btn btn-clair" id="btn-ouvrir-connexion-critique">Se connecter / Créer un compte</button>
+              <div class="icone-verrou" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+              </div>
+              <h3>Réservé aux membres Kino</h3>
+              <p>Connecte-toi ou crée un compte en 10 secondes pour noter les films, partager ta critique dans la base de données et sauvegarder ta liste.</p>
+              <button type="button" class="btn btn-rouge" id="btn-ouvrir-connexion-critique" style="width: 100%;">Se connecter / Créer un compte</button>
             </div>
 
             <form id="form-critique" style="display: none;">
+              <div class="apercu-film-form" id="apercu-film-form" style="display: none;">
+                <img id="apercu-film-img" src="" alt="Affiche du film sélectionné">
+                <div>
+                  <strong id="apercu-film-nom"></strong>
+                  <span id="apercu-film-meta"></span>
+                </div>
+              </div>
+
               <div class="champ-groupe">
-                <label for="critique-film">Titre du film vu</label>
+                <label for="critique-film">Titre du film</label>
                 <input type="text" id="critique-film" list="suggestions-films" placeholder="Ex : Interstellar, Dune, Inception…" required>
                 <datalist id="suggestions-films">
                   <option value="Interstellar"></option>
@@ -84,7 +102,7 @@
                   <option value="Inception"></option>
                   <option value="The Dark Knight"></option>
                   <option value="Oppenheimer"></option>
-                  <option value="In the Mood for Love"></option>
+                  <option value="Spider-Man : Brand New Day"></option>
                   <option value="La Haine"></option>
                 </datalist>
               </div>
@@ -95,23 +113,25 @@
               </div>
 
               <div class="champ-groupe">
-                <label for="critique-note">Note sur 5</label>
-                <select id="critique-note" required>
-                  <option value="5">5 / 5 — Chef-d'œuvre</option>
-                  <option value="4">4 / 5 — Très bon</option>
-                  <option value="3">3 / 5 — Intéressant</option>
-                  <option value="2">2 / 5 — Mitigé</option>
-                  <option value="1">1 / 5 — Déçu</option>
-                </select>
+                <label>Votre note</label>
+                <input type="hidden" id="critique-note" value="5">
+                <div class="selecteur-etoiles" id="selecteur-etoiles" role="radiogroup" aria-label="Note sur 5">
+                  <button type="button" class="etoile-btn active" data-val="1" aria-label="1 sur 5">&#9733;</button>
+                  <button type="button" class="etoile-btn active" data-val="2" aria-label="2 sur 5">&#9733;</button>
+                  <button type="button" class="etoile-btn active" data-val="3" aria-label="3 sur 5">&#9733;</button>
+                  <button type="button" class="etoile-btn active" data-val="4" aria-label="4 sur 5">&#9733;</button>
+                  <button type="button" class="etoile-btn active" data-val="5" aria-label="5 sur 5">&#9733;</button>
+                  <span class="texte-note-choix" id="texte-note-choix">5 / 5</span>
+                </div>
               </div>
 
               <div class="champ-groupe">
-                <label for="critique-texte">Votre critique</label>
-                <textarea id="critique-texte" rows="5" placeholder="Mise en scène, image, bande-son, ressenti…" required></textarea>
+                <label for="critique-texte">Votre avis</label>
+                <textarea id="critique-texte" rows="4" placeholder="Mise en scène, image, bande-son, ce qui t'a marqué…" required></textarea>
               </div>
 
-              <button type="submit" class="btn btn-clair" style="width: 100%;">Publier dans la base</button>
-              <p class="message-confirmation" id="message-confirmation">Critique enregistrée avec succès.</p>
+              <button type="submit" class="btn btn-rouge" style="width: 100%;">Publier ma critique</button>
+              <p class="message-confirmation" id="message-confirmation">Critique enregistrée dans la base de données.</p>
             </form>
           </aside>
         </div>
@@ -176,7 +196,7 @@
   <script src="js/config.js"></script>
   <script src="js/donnees.js"></script>
   <script src="js/bdd.js"></script>
-  <script src="js/tmdb.js"></script>
-  <script src="js/script.js?v=4"></script>
+  <script src="js/tmdb.js?v=5"></script>
+  <script src="js/script.js?v=5"></script>
 </body>
 </html>
