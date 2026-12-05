@@ -2,13 +2,6 @@ function supabaseActif() {
   return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 }
 
-function getNomBase() {
-  if (supabaseActif()) {
-    return 'Supabase PostgreSQL (Connecté)';
-  }
-  return 'Base locale du navigateur';
-}
-
 function getBaseSupabaseUrl() {
   return CONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 }

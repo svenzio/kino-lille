@@ -912,15 +912,6 @@ body.page-sortie .barre-transition {
   border-color: var(--blanc);
 }
 
-.bandeau-statut {
-  font-family: var(--police-mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--gris);
-  margin-bottom: 22px;
-}
-
 .grille-vote {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

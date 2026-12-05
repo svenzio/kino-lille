@@ -749,12 +749,7 @@ async function initialiserPageArchives() {
   const grille = document.getElementById('grille-archives');
   const champ = document.getElementById('champ-recherche');
   const form = document.getElementById('form-recherche');
-  const statut = document.getElementById('statut-tmdb');
   const boutonsOnglet = document.querySelectorAll('.filtre-btn');
-
-  if (statut) {
-    statut.textContent = 'API TMDB CONNECTÉE · BASE : ' + getNomBase();
-  }
 
   const populaires = await chargerPopulairesTMDB();
   const top10 = await chargerTop10TMDB();
@@ -838,11 +833,6 @@ async function initialiserPageArchives() {
 
 async function initialiserPageVote() {
   const grille = document.getElementById('grille-votes');
-  const statutBdd = document.getElementById('statut-bdd');
-
-  if (statutBdd) {
-    statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
-  }
 
   async function afficherVotes() {
     const votes = await lireVotes();
@@ -908,17 +898,12 @@ async function initialiserPageCritiques() {
   const conteneur = document.getElementById('liste-critiques');
   const formulaire = document.getElementById('form-critique');
   const confirmation = document.getElementById('message-confirmation');
-  const statutBdd = document.getElementById('statut-bdd');
   const btnOuvrirCo = document.getElementById('btn-ouvrir-connexion-critique');
   const champFilm = document.getElementById('critique-film');
   const champNote = document.getElementById('critique-note');
   const boutonsEtoiles = document.querySelectorAll('#selecteur-etoiles .etoile-btn');
   const texteNote = document.getElementById('texte-note-choix');
   const blocApercuForm = document.getElementById('apercu-film-form');
-
-  if (statutBdd) {
-    statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
-  }
 
   if (btnOuvrirCo) {
     btnOuvrirCo.addEventListener('click', function () {
