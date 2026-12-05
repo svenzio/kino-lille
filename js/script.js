@@ -46,6 +46,7 @@ function arreterVideoHero() {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+  initialiserTransitionsPages();
   initialiserMenuMobile();
   initialiserEnteteScroll();
   initialiserRechercheRapide();
@@ -205,6 +206,37 @@ function initialiserSystemeCompte() {
       actionApresConnexion = null;
       fn();
     }
+  });
+}
+
+function initialiserTransitionsPages() {
+  const barre = document.createElement('div');
+  barre.className = 'barre-transition';
+  document.body.prepend(barre);
+
+  window.addEventListener('pageshow', function () {
+    document.body.classList.remove('page-sortie');
+  });
+
+  document.addEventListener('click', function (e) {
+    const lien = e.target.closest('a[href]');
+    if (!lien) return;
+    if (lien.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+
+    const href = lien.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto:')) return;
+
+    const destination = new URL(href, window.location.href);
+    if (destination.pathname === window.location.pathname && destination.search === window.location.search) {
+      return;
+    }
+
+    e.preventDefault();
+    arreterVideoHero();
+    document.body.classList.add('page-sortie');
+    setTimeout(function () {
+      window.location.href = destination.href;
+    }, 220);
   });
 }
 
