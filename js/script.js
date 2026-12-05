@@ -1,13 +1,10 @@
-// Script principal de Kino Lille (Layout Netflix/Prime, apercu YT.Player sans boutons, Comptes + BDD)
-
 let filmCourantHero = 0;
 let minuteurHero = null;
-let modeCompte = 'connexion'; // 'connexion' ou 'inscription'
+let modeCompte = 'connexion';
 let actionApresConnexion = null;
 let compteurLecteurYT = 0;
 let ytApiPrete = typeof YT !== 'undefined' && typeof YT.Player === 'function';
 
-// Appelee automatiquement par l'API officielle YouTube quand elle est chargee
 window.onYouTubeIframeAPIReady = function () {
   ytApiPrete = true;
 };
@@ -43,9 +40,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 
-/* ===========================
-   Systeme de comptes (Inscription / Connexion / Deconnexion)
-   =========================== */
 function mettreAJourInterfaceCompte() {
   const zone = document.getElementById('zone-compte');
   const user = getUtilisateurConnecte();
@@ -178,9 +172,6 @@ function initialiserSystemeCompte() {
   });
 }
 
-/* ===========================
-   Navigation, scroll & recherche rapide
-   =========================== */
 function initialiserMenuMobile() {
   const bouton = document.getElementById('bouton-burger');
   const menu = document.getElementById('menu-principal');
@@ -230,9 +221,6 @@ function initialiserFlechesDefilement() {
   });
 }
 
-/* ===========================
-   Accueil Netflix / Amazon Prime
-   =========================== */
 async function initialiserAccueilStreaming() {
   const [populaires, top10, recents] = await Promise.all([
     chargerPopulairesTMDB(),
@@ -301,9 +289,6 @@ async function initialiserSectionGenres() {
   chargerGenre(878);
 }
 
-/* ===========================
-   Hero Billboard (Diaporama 01 / 04)
-   =========================== */
 function initialiserHero(filmsHero) {
   const barres = document.querySelectorAll('.diapo-barre');
   const sectionHero = document.getElementById('hero-diapo');
@@ -390,9 +375,6 @@ function initialiserHero(filmsHero) {
   relancerMinuteur();
 }
 
-/* ===========================
-   Carte Film + Bande-annonce au survol SANS boutons YouTube (YT.Player)
-   =========================== */
 function creerCarteFilm(film) {
   const article = document.createElement('article');
   article.className = 'carte-film';
@@ -425,10 +407,6 @@ function creerCarteFilm(film) {
 
   article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
-  // Apercu bande-annonce au survol via YT.Player :
-  // - Pas de parametre "playlist" => supprime les boutons |< et >|
-  // - Opacite a 0 tant que l'etat n'est pas PLAYING => supprime le bouton central Play/Pause
-  // - Recadrage CSS => cache le titre du haut et le logo YouTube du bas
   const zoneApercu = article.querySelector('.apercu-video');
   let minuteurSurvol = null;
   let minuteurAffichage = null;
@@ -459,6 +437,8 @@ function creerCarteFilm(film) {
         zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
 
         lecteurYT = new YT.Player(idDiv, {
+          width: '100%',
+          height: '100%',
           videoId: youtubeId,
           host: 'https://www.youtube-nocookie.com',
           playerVars: {
@@ -468,6 +448,7 @@ function creerCarteFilm(film) {
             disablekb: 1,
             fs: 0,
             iv_load_policy: 3,
+            modestbranding: 1,
             rel: 0,
             playsinline: 1,
             start: 18
@@ -478,20 +459,17 @@ function creerCarteFilm(film) {
               event.target.playVideo();
             },
             onStateChange: function (event) {
-              // On affiche la video UNIQUEMENT quand elle est en lecture (etat 1 = PLAYING)
               if (event.data === 1 && article.matches(':hover')) {
                 clearTimeout(minuteurAffichage);
                 minuteurAffichage = setTimeout(function () {
                   if (article.matches(':hover')) {
                     article.classList.add('video-prete');
                   }
-                }, 400);
+                }, 1200);
               } else if (event.data === 0) {
-                // Fin de la bande-annonce -> on repart a 18s sans parametre playlist
                 event.target.seekTo(18);
                 event.target.playVideo();
               } else {
-                // Si pause / chargement -> on recache immediatement (zero icone pause/play visible)
                 article.classList.remove('video-prete');
               }
             },
@@ -506,7 +484,6 @@ function creerCarteFilm(film) {
 
   article.addEventListener('mouseleave', arreterApercu);
 
-  // Bouton + Ma Liste (reserve aux utilisateurs connectes)
   const btnListe = article.querySelector('.btn-liste');
   btnListe.addEventListener('click', async function (e) {
     e.stopPropagation();
@@ -531,9 +508,6 @@ function creerCarteFilm(film) {
   return article;
 }
 
-/* ===========================
-   Modale native <dialog> (Bande-annonce au clic)
-   =========================== */
 async function ouvrirModaleFilm(film) {
   const modale = document.getElementById('modale-film');
   if (!modale) return;
@@ -628,9 +602,6 @@ function initialiserModaleLightDismiss() {
   });
 }
 
-/* ===========================
-   Page Catalogue & Ma Liste (archives.html)
-   =========================== */
 async function initialiserPageArchives() {
   const grille = document.getElementById('grille-archives');
   const champ = document.getElementById('champ-recherche');
@@ -724,9 +695,6 @@ async function initialiserPageArchives() {
   }
 }
 
-/* ===========================
-   Page Vote (Prochaine seance, 1 vote par compte)
-   =========================== */
 async function initialiserPageVote() {
   const grille = document.getElementById('grille-votes');
   const statutBdd = document.getElementById('statut-bdd');
@@ -795,9 +763,6 @@ async function initialiserPageVote() {
   afficherVotes();
 }
 
-/* ===========================
-   Page Critiques (Reservee aux comptes connectes)
-   =========================== */
 async function initialiserPageCritiques() {
   const conteneur = document.getElementById('liste-critiques');
   const formulaire = document.getElementById('form-critique');

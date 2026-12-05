@@ -1,27 +1,29 @@
-// Base de donnees & Comptes utilisateurs : Supabase (Auth + PostgreSQL) ou secours localStorage
-
 function supabaseActif() {
   return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 }
 
 function getNomBase() {
   if (supabaseActif()) {
-    return 'Supabase PostgreSQL + Auth (Connecté)';
+    return 'Supabase PostgreSQL (Connecté)';
   }
-  return 'Base locale du navigateur (prête pour Supabase)';
+  return 'Base locale du navigateur';
+}
+
+function getBaseSupabaseUrl() {
+  return CONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 }
 
 function headersSupabase(token) {
-  return {
+  const headers = {
     'Content-Type': 'application/json',
-    apikey: CONFIG.SUPABASE_ANON_KEY,
-    Authorization: 'Bearer ' + (token || CONFIG.SUPABASE_ANON_KEY)
+    apikey: CONFIG.SUPABASE_ANON_KEY
   };
+  if (token) {
+    headers.Authorization = 'Bearer ' + token;
+  }
+  return headers;
 }
 
-/* ===========================
-   1. Authentification (Inscription / Connexion / Deconnexion)
-   =========================== */
 function getUtilisateurConnecte() {
   const texte = localStorage.getItem('kino_session');
   if (!texte) return null;
@@ -50,10 +52,9 @@ async function creerCompte(pseudo, email, motDePasse) {
     return { ok: false, message: 'Le mot de passe doit contenir au moins 6 caractères.' };
   }
 
-  // Mode Supabase Auth reel
   if (supabaseActif()) {
     try {
-      const reponse = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/signup', {
+      const reponse = await fetch(getBaseSupabaseUrl() + '/auth/v1/signup', {
         method: 'POST',
         headers: headersSupabase(),
         body: JSON.stringify({
@@ -81,7 +82,6 @@ async function creerCompte(pseudo, email, motDePasse) {
     }
   }
 
-  // Mode localStorage (base locale du navigateur)
   const comptes = JSON.parse(localStorage.getItem('kino_comptes') || '[]');
   const existe = comptes.some(function (c) {
     return c.email === emailPropre;
@@ -108,10 +108,9 @@ async function creerCompte(pseudo, email, motDePasse) {
 async function seConnecter(email, motDePasse) {
   const emailPropre = email.trim().toLowerCase();
 
-  // Mode Supabase Auth reel
   if (supabaseActif()) {
     try {
-      const reponse = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      const reponse = await fetch(getBaseSupabaseUrl() + '/auth/v1/token?grant_type=password', {
         method: 'POST',
         headers: headersSupabase(),
         body: JSON.stringify({
@@ -138,14 +137,13 @@ async function seConnecter(email, motDePasse) {
     }
   }
 
-  // Mode localStorage
   const comptes = JSON.parse(localStorage.getItem('kino_comptes') || '[]');
   const trouve = comptes.find(function (c) {
     return c.email === emailPropre && c.motDePasse === motDePasse;
   });
 
   if (!trouve) {
-    return { ok: false, message: 'Email ou mot de passe incorrect (créez un compte si c’est votre première visite).' };
+    return { ok: false, message: 'Email ou mot de passe incorrect.' };
   }
 
   const session = { id: trouve.id, pseudo: trouve.pseudo, email: trouve.email, token: '' };
@@ -153,9 +151,6 @@ async function seConnecter(email, motDePasse) {
   return { ok: true, utilisateur: session };
 }
 
-/* ===========================
-   2. Ma Liste / Watchlist (liee au compte connecte)
-   =========================== */
 function cleWatchlistLocale() {
   const user = getUtilisateurConnecte();
   if (!user) return null;
@@ -180,7 +175,7 @@ async function synchroniserWatchlistDepuisSupabase() {
 
   try {
     const url =
-      CONFIG.SUPABASE_URL +
+      getBaseSupabaseUrl() +
       '/rest/v1/watchlist?user_id=eq.' +
       encodeURIComponent(user.id) +
       '&select=*&order=created_at.desc';
@@ -210,9 +205,7 @@ async function synchroniserWatchlistDepuisSupabase() {
       mettreAJourCompteurWatchlist();
       return films;
     }
-  } catch (erreur) {
-    console.log('Sync watchlist Supabase impossible.');
-  }
+  } catch (erreur) {}
   return lireWatchlist();
 }
 
@@ -240,7 +233,7 @@ async function basculerWatchlist(film) {
     if (supabaseActif()) {
       try {
         await fetch(
-          CONFIG.SUPABASE_URL +
+          getBaseSupabaseUrl() +
             '/rest/v1/watchlist?user_id=eq.' +
             encodeURIComponent(user.id) +
             '&film_id=eq.' +
@@ -256,7 +249,7 @@ async function basculerWatchlist(film) {
     liste.unshift(film);
     if (supabaseActif()) {
       try {
-        await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist', {
+        await fetch(getBaseSupabaseUrl() + '/rest/v1/watchlist', {
           method: 'POST',
           headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
           body: JSON.stringify({
@@ -286,13 +279,10 @@ function mettreAJourCompteurWatchlist() {
   compteur.textContent = nb < 10 ? '0' + nb : String(nb);
 }
 
-/* ===========================
-   3. Votes (Prochaine seance, 1 vote par compte et par film)
-   =========================== */
 async function lireVotes() {
   if (supabaseActif()) {
     try {
-      const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes?select=*', {
+      const reponse = await fetch(getBaseSupabaseUrl() + '/rest/v1/votes?select=*', {
         headers: headersSupabase()
       });
       if (reponse.ok) {
@@ -347,7 +337,7 @@ async function voterPourFilm(idFilm) {
 
   if (supabaseActif()) {
     try {
-      await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes', {
+      await fetch(getBaseSupabaseUrl() + '/rest/v1/votes', {
         method: 'POST',
         headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
         body: JSON.stringify({ film_id: id, total: nouveauTotal })
@@ -358,13 +348,10 @@ async function voterPourFilm(idFilm) {
   return { ok: true };
 }
 
-/* ===========================
-   4. Critiques des membres (Reserve aux comptes connectes)
-   =========================== */
 async function lireCritiques() {
   if (supabaseActif()) {
     try {
-      const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/critiques?select=*&order=id.desc', {
+      const reponse = await fetch(getBaseSupabaseUrl() + '/rest/v1/critiques?select=*&order=id.desc', {
         headers: headersSupabase()
       });
       if (reponse.ok) {
@@ -400,7 +387,7 @@ async function ajouterCritique(nouvelleCritique) {
 
   if (supabaseActif()) {
     try {
-      await fetch(CONFIG.SUPABASE_URL + '/rest/v1/critiques', {
+      await fetch(getBaseSupabaseUrl() + '/rest/v1/critiques', {
         method: 'POST',
         headers: headersSupabase(user.token),
         body: JSON.stringify({

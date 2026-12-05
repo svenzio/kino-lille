@@ -1,11 +1,8 @@
-// Appels simples vers l'API gratuite TMDB (vrais films connus + scenes HD)
-
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_BACKDROP = 'https://image.tmdb.org/t/p/w780';
 const TMDB_HERO = 'https://image.tmdb.org/t/p/w1280';
 const TMDB_POSTER = 'https://image.tmdb.org/t/p/w500';
 
-// Caches simples pour eviter les appels en double
 const cacheVideos = {};
 const cacheScenes = {};
 
@@ -51,7 +48,6 @@ async function appelerTMDB(route, paramsSupplementaires) {
   }
 }
 
-// 1. Vrais films populaires deja sortis (minimum 4000 votes = uniquement des gros films connus)
 async function chargerPopulairesTMDB() {
   const donnees = await appelerTMDB(
     '/discover/movie',
@@ -69,7 +65,6 @@ async function chargerPopulairesTMDB() {
     });
 }
 
-// 2. Top 10 des films les plus cultes / mieux notes (minimum 8000 votes)
 async function chargerTop10TMDB() {
   const donnees = await appelerTMDB(
     '/discover/movie',
@@ -87,7 +82,6 @@ async function chargerTop10TMDB() {
     });
 }
 
-// 3. Films recents (2023 - 2026) vraiment connus et sortis
 async function chargerRecentsTMDB() {
   const donnees = await appelerTMDB(
     '/discover/movie',
@@ -105,7 +99,6 @@ async function chargerRecentsTMDB() {
     });
 }
 
-// 4. Films connus par genre (Action, Sci-Fi, Thriller, Drame, Animation, Horreur, Comedie)
 async function chargerParGenreTMDB(idGenre) {
   const donnees = await appelerTMDB(
     '/discover/movie',
@@ -124,7 +117,6 @@ async function chargerParGenreTMDB(idGenre) {
     });
 }
 
-// 5. Recherche mondiale sur tout TMDB
 async function rechercherFilms(motCle) {
   const requete = motCle.trim();
 
@@ -151,7 +143,6 @@ async function rechercherFilms(motCle) {
   });
 }
 
-// 6. Recuperer plusieurs vraies scenes HD du film pour l'apercu au survol (ZERO pub, ZERO YouTube)
 async function chargerScenesFilm(film) {
   if (cacheScenes[film.id]) {
     return cacheScenes[film.id];
@@ -192,7 +183,6 @@ async function chargerScenesFilm(film) {
   return cacheScenes[film.id];
 }
 
-// 7. Bande-annonce YouTube officielle (uniquement au clic sur "Bande-annonce")
 async function chercherBandeAnnonce(film) {
   if (film.youtubeId) return film.youtubeId;
   if (cacheVideos[film.id] !== undefined) return cacheVideos[film.id];
@@ -236,7 +226,6 @@ async function chercherBandeAnnonce(film) {
   return '';
 }
 
-// 8. Details du film (duree reelle + genres) pour la modale
 async function chargerDetailsFilm(idFilm) {
   const donnees = await appelerTMDB('/movie/' + idFilm);
   if (!donnees) return null;

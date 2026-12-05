@@ -1,5 +1,3 @@
-// Selection initiale des films de Kino Lille (sert aussi de secours hors-ligne)
-
 const FILMS_PAR_DEFAUT = [
   {
     id: 843,
