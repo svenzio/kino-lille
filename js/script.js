@@ -1,7 +1,16 @@
-// Script principal de Kino Lille (Layout Netflix/Prime, apercus scenes HD sans pub, API TMDB + BDD)
+// Script principal de Kino Lille (Layout Netflix/Prime, apercu YT.Player sans boutons, Comptes + BDD)
 
 let filmCourantHero = 0;
 let minuteurHero = null;
+let modeCompte = 'connexion'; // 'connexion' ou 'inscription'
+let actionApresConnexion = null;
+let compteurLecteurYT = 0;
+let ytApiPrete = typeof YT !== 'undefined' && typeof YT.Player === 'function';
+
+// Appelee automatiquement par l'API officielle YouTube quand elle est chargee
+window.onYouTubeIframeAPIReady = function () {
+  ytApiPrete = true;
+};
 
 document.addEventListener('DOMContentLoaded', function () {
   initialiserMenuMobile();
@@ -9,10 +18,13 @@ document.addEventListener('DOMContentLoaded', function () {
   initialiserRechercheRapide();
   initialiserModaleLightDismiss();
   initialiserFlechesDefilement();
+  initialiserSystemeCompte();
+  mettreAJourInterfaceCompte();
   mettreAJourCompteurWatchlist();
 
-  // Synchronise la Watchlist avec Supabase si configure
-  synchroniserWatchlistDepuisSupabase();
+  if (getUtilisateurConnecte()) {
+    synchroniserWatchlistDepuisSupabase();
+  }
 
   if (document.getElementById('hero-diapo')) {
     initialiserAccueilStreaming();
@@ -30,6 +42,141 @@ document.addEventListener('DOMContentLoaded', function () {
     initialiserPageCritiques();
   }
 });
+
+/* ===========================
+   Systeme de comptes (Inscription / Connexion / Deconnexion)
+   =========================== */
+function mettreAJourInterfaceCompte() {
+  const zone = document.getElementById('zone-compte');
+  const user = getUtilisateurConnecte();
+
+  if (zone) {
+    if (user) {
+      zone.innerHTML =
+        '<div class="zone-utilisateur">' +
+          '<span class="badge-pseudo">' + user.pseudo + '</span>' +
+          '<button type="button" class="btn-deconnexion" id="btn-deconnexion">Quitter</button>' +
+        '</div>';
+
+      document.getElementById('btn-deconnexion').addEventListener('click', function () {
+        seDeconnecter();
+        mettreAJourVerrouCritiques();
+        if (document.getElementById('grille-archives')) {
+          initialiserPageArchives();
+        }
+        if (document.getElementById('grille-votes')) {
+          initialiserPageVote();
+        }
+      });
+    } else {
+      zone.innerHTML = '<button type="button" class="btn-compte-nav" id="btn-connexion-nav">Connexion</button>';
+      document.getElementById('btn-connexion-nav').addEventListener('click', function () {
+        ouvrirModaleCompte('Connectez-vous ou créez un compte pour enregistrer votre liste, critiquer et voter.');
+      });
+    }
+  }
+
+  mettreAJourVerrouCritiques();
+}
+
+function mettreAJourVerrouCritiques() {
+  const verrou = document.getElementById('verrou-critique');
+  const form = document.getElementById('form-critique');
+  const champAuteur = document.getElementById('critique-auteur');
+  if (!verrou || !form) return;
+
+  const user = getUtilisateurConnecte();
+  if (user) {
+    verrou.style.display = 'none';
+    form.style.display = 'block';
+    if (champAuteur) champAuteur.value = user.pseudo;
+  } else {
+    verrou.style.display = 'block';
+    form.style.display = 'none';
+  }
+}
+
+function ouvrirModaleCompte(motif, callbackSucces) {
+  const modale = document.getElementById('modale-compte');
+  if (!modale) return;
+
+  const motifEl = document.getElementById('motif-compte');
+  const erreurEl = document.getElementById('erreur-compte');
+
+  if (motifEl && motif) motifEl.textContent = motif;
+  if (erreurEl) {
+    erreurEl.textContent = '';
+    erreurEl.classList.remove('visible');
+  }
+
+  actionApresConnexion = callbackSucces || null;
+  modale.showModal();
+}
+
+function initialiserSystemeCompte() {
+  const modale = document.getElementById('modale-compte');
+  const ongletCo = document.getElementById('onglet-connexion');
+  const ongletIns = document.getElementById('onglet-inscription');
+  const groupePseudo = document.getElementById('groupe-pseudo');
+  const champPseudo = document.getElementById('compte-pseudo');
+  const btnValider = document.getElementById('btn-valider-compte');
+  const form = document.getElementById('form-compte');
+  const erreurEl = document.getElementById('erreur-compte');
+
+  if (!modale || !form) return;
+
+  function choisirMode(mode) {
+    modeCompte = mode;
+    const estInscription = mode === 'inscription';
+    ongletCo.classList.toggle('actif', !estInscription);
+    ongletIns.classList.toggle('actif', estInscription);
+    groupePseudo.style.display = estInscription ? 'block' : 'none';
+    champPseudo.required = estInscription;
+    btnValider.textContent = estInscription ? 'Créer mon compte' : 'Se connecter';
+    erreurEl.classList.remove('visible');
+  }
+
+  ongletCo.addEventListener('click', function () {
+    choisirMode('connexion');
+  });
+
+  ongletIns.addEventListener('click', function () {
+    choisirMode('inscription');
+  });
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    erreurEl.classList.remove('visible');
+
+    const email = document.getElementById('compte-email').value;
+    const mdp = document.getElementById('compte-mdp').value;
+    const pseudo = champPseudo.value;
+
+    let resultat;
+    if (modeCompte === 'inscription') {
+      resultat = await creerCompte(pseudo, email, mdp);
+    } else {
+      resultat = await seConnecter(email, mdp);
+    }
+
+    if (!resultat.ok) {
+      erreurEl.textContent = resultat.message;
+      erreurEl.classList.add('visible');
+      return;
+    }
+
+    form.reset();
+    modale.close();
+    mettreAJourInterfaceCompte();
+    mettreAJourCompteurWatchlist();
+
+    if (typeof actionApresConnexion === 'function') {
+      const fn = actionApresConnexion;
+      actionApresConnexion = null;
+      fn();
+    }
+  });
+}
 
 /* ===========================
    Navigation, scroll & recherche rapide
@@ -93,15 +240,10 @@ async function initialiserAccueilStreaming() {
     chargerRecentsTMDB()
   ]);
 
-  // 1. Hero plein ecran avec les 4 plus gros films populaires
   initialiserHero(populaires.slice(0, 4));
-
-  // 2. Rangees horizontales
   remplirConteneurFilms('rangee-populaires', populaires);
   remplirRangeeTop10('rangee-top10', top10);
   remplirConteneurFilms('rangee-recents', recents);
-
-  // 3. Onglets par genre
   initialiserSectionGenres();
 }
 
@@ -115,7 +257,6 @@ function remplirConteneurFilms(idConteneur, listeFilms) {
   });
 }
 
-// Rangee Top 10 numerotee (1 a 10 avec affiches verticales facon Netflix)
 function remplirRangeeTop10(idConteneur, listeFilms) {
   const conteneur = document.getElementById(idConteneur);
   if (!conteneur) return;
@@ -161,7 +302,7 @@ async function initialiserSectionGenres() {
 }
 
 /* ===========================
-   Hero Billboard (Diaporama 01 / 04, zero pub)
+   Hero Billboard (Diaporama 01 / 04)
    =========================== */
 function initialiserHero(filmsHero) {
   const barres = document.querySelectorAll('.diapo-barre');
@@ -173,14 +314,13 @@ function initialiserHero(filmsHero) {
 
     document.getElementById('hero-image').src = film.imageHero || film.image;
     document.getElementById('hero-image').alt = 'Scène du film ' + film.titre;
-    document.getElementById('hero-seance').textContent = 'N°' + (index + 1) + ' DES TENDANCES · FILM EN SALLE / STREAMING';
+    document.getElementById('hero-seance').textContent = 'N°' + (index + 1) + ' DES TENDANCES · TMDB';
     document.getElementById('hero-titre').textContent = film.titre;
     document.getElementById('hero-match').textContent = (film.recommandation || 94) + '% Recommandé';
     document.getElementById('hero-annee').textContent = film.annee;
     document.getElementById('hero-note').textContent = 'TMDB ' + film.note;
     document.getElementById('hero-genre').textContent = film.realisateur;
     document.getElementById('hero-synopsis').textContent = film.synopsis;
-
     document.getElementById('hero-numero').textContent = '0' + (index + 1);
 
     barres.forEach(function (barre, i) {
@@ -226,8 +366,15 @@ function initialiserHero(filmsHero) {
   if (btnWatchlist) {
     btnWatchlist.addEventListener('click', async function () {
       const film = filmsHero[filmCourantHero];
-      const ajoute = await basculerWatchlist(film);
-      btnWatchlist.textContent = ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
+      const res = await basculerWatchlist(film);
+      if (res.besoinConnexion) {
+        ouvrirModaleCompte('Connectez-vous ou créez un compte pour ajouter ce film à Ma Liste.', async function () {
+          const r2 = await basculerWatchlist(film);
+          btnWatchlist.textContent = r2.ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
+        });
+        return;
+      }
+      btnWatchlist.textContent = res.ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
     });
   }
 
@@ -244,7 +391,7 @@ function initialiserHero(filmsHero) {
 }
 
 /* ===========================
-   Carte Film (Apercu anime de vraies scenes HD au survol : ZERO pub, ZERO bouton YouTube)
+   Carte Film + Bande-annonce au survol SANS boutons YouTube (YT.Player)
    =========================== */
 function creerCarteFilm(film) {
   const article = document.createElement('article');
@@ -256,9 +403,9 @@ function creerCarteFilm(film) {
   article.innerHTML =
     '<div class="cadre-image">' +
       '<img src="' + film.image + '" alt="Scène de ' + film.titre + '" loading="lazy">' +
+      '<div class="apercu-video"></div>' +
       '<span class="badge-format">' + film.format + '</span>' +
-      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU HD</span>' +
-      '<div class="points-scenes"></div>' +
+      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU</span>' +
     '</div>' +
     '<div class="carte-infos">' +
       '<h3 class="film-titre">' + film.titre + '</h3>' +
@@ -278,55 +425,106 @@ function creerCarteFilm(film) {
 
   article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
-  // Apercu anime des vraies scenes HD du film au survol (zéro pub, zéro iframe YouTube)
-  const imageEl = article.querySelector('.cadre-image img');
-  const pointsEl = article.querySelector('.points-scenes');
-  let minuteurScenes = null;
+  // Apercu bande-annonce au survol via YT.Player :
+  // - Pas de parametre "playlist" => supprime les boutons |< et >|
+  // - Opacite a 0 tant que l'etat n'est pas PLAYING => supprime le bouton central Play/Pause
+  // - Recadrage CSS => cache le titre du haut et le logo YouTube du bas
+  const zoneApercu = article.querySelector('.apercu-video');
+  let minuteurSurvol = null;
+  let minuteurAffichage = null;
+  let lecteurYT = null;
 
-  article.addEventListener('mouseenter', async function () {
-    const scenes = await chargerScenesFilm(film);
-    if (!article.matches(':hover')) return;
-
-    article.classList.add('en-apercu');
-
-    if (scenes.length > 1) {
-      let idx = 0;
-
-      function majPoints() {
-        pointsEl.innerHTML = scenes
-          .map(function (_, i) {
-            return '<span class="point-scene ' + (i === idx ? 'actif' : '') + '"></span>';
-          })
-          .join('');
-      }
-
-      majPoints();
-      minuteurScenes = setInterval(function () {
-        idx = (idx + 1) % scenes.length;
-        imageEl.src = scenes[idx];
-        majPoints();
-      }, 1600);
+  function arreterApercu() {
+    clearTimeout(minuteurSurvol);
+    clearTimeout(minuteurAffichage);
+    article.classList.remove('video-prete');
+    if (lecteurYT && typeof lecteurYT.destroy === 'function') {
+      try {
+        lecteurYT.destroy();
+      } catch (e) {}
     }
+    lecteurYT = null;
+    zoneApercu.innerHTML = '';
+  }
+
+  article.addEventListener('mouseenter', function () {
+    minuteurSurvol = setTimeout(async function () {
+      const youtubeId = await chercherBandeAnnonce(film);
+      if (!youtubeId || !article.matches(':hover')) return;
+
+      if (ytApiPrete || (typeof YT !== 'undefined' && typeof YT.Player === 'function')) {
+        ytApiPrete = true;
+        compteurLecteurYT += 1;
+        const idDiv = 'yt-apercu-' + compteurLecteurYT;
+        zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
+
+        lecteurYT = new YT.Player(idDiv, {
+          videoId: youtubeId,
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            rel: 0,
+            playsinline: 1,
+            start: 18
+          },
+          events: {
+            onReady: function (event) {
+              event.target.mute();
+              event.target.playVideo();
+            },
+            onStateChange: function (event) {
+              // On affiche la video UNIQUEMENT quand elle est en lecture (etat 1 = PLAYING)
+              if (event.data === 1 && article.matches(':hover')) {
+                clearTimeout(minuteurAffichage);
+                minuteurAffichage = setTimeout(function () {
+                  if (article.matches(':hover')) {
+                    article.classList.add('video-prete');
+                  }
+                }, 400);
+              } else if (event.data === 0) {
+                // Fin de la bande-annonce -> on repart a 18s sans parametre playlist
+                event.target.seekTo(18);
+                event.target.playVideo();
+              } else {
+                // Si pause / chargement -> on recache immediatement (zero icone pause/play visible)
+                article.classList.remove('video-prete');
+              }
+            },
+            onError: function () {
+              arreterApercu();
+            }
+          }
+        });
+      }
+    }, 450);
   });
 
-  article.addEventListener('mouseleave', function () {
-    clearInterval(minuteurScenes);
-    article.classList.remove('en-apercu');
-    imageEl.src = film.image;
-    pointsEl.innerHTML = '';
-  });
+  article.addEventListener('mouseleave', arreterApercu);
 
-  // Bouton + Ma Liste
+  // Bouton + Ma Liste (reserve aux utilisateurs connectes)
   const btnListe = article.querySelector('.btn-liste');
   btnListe.addEventListener('click', async function (e) {
     e.stopPropagation();
-    const ajoute = await basculerWatchlist(film);
-    btnListe.classList.toggle('enregistre', ajoute);
-    btnListe.textContent = ajoute ? '✓ Ma Liste' : '+ Ma Liste';
+    const res = await basculerWatchlist(film);
+    if (res.besoinConnexion) {
+      ouvrirModaleCompte('Créez un compte ou connectez-vous pour enregistrer des films dans Ma Liste.', async function () {
+        const r2 = await basculerWatchlist(film);
+        btnListe.classList.toggle('enregistre', r2.ajoute);
+        btnListe.textContent = r2.ajoute ? '✓ Ma Liste' : '+ Ma Liste';
+      });
+      return;
+    }
+    btnListe.classList.toggle('enregistre', res.ajoute);
+    btnListe.textContent = res.ajoute ? '✓ Ma Liste' : '+ Ma Liste';
   });
 
-  // Clic sur la carte ou sur "Bande-annonce"
   article.addEventListener('click', function () {
+    arreterApercu();
     ouvrirModaleFilm(film);
   });
 
@@ -334,7 +532,7 @@ function creerCarteFilm(film) {
 }
 
 /* ===========================
-   Modale native <dialog> (Bande-annonce sans boutons de playlist |< >|)
+   Modale native <dialog> (Bande-annonce au clic)
    =========================== */
 async function ouvrirModaleFilm(film) {
   const modale = document.getElementById('modale-film');
@@ -353,8 +551,15 @@ async function ouvrirModaleFilm(film) {
   if (btnWatchModale) {
     btnWatchModale.textContent = estDansWatchlist(film.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
     btnWatchModale.onclick = async function () {
-      const ajoute = await basculerWatchlist(film);
-      btnWatchModale.textContent = ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
+      const res = await basculerWatchlist(film);
+      if (res.besoinConnexion) {
+        modale.close();
+        ouvrirModaleCompte('Connectez-vous ou créez un compte pour ajouter ce film à Ma Liste.', async function () {
+          await basculerWatchlist(film);
+        });
+        return;
+      }
+      btnWatchModale.textContent = res.ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
     };
   }
 
@@ -378,10 +583,9 @@ async function ouvrirModaleFilm(film) {
       '<span>' + (details.genres || film.realisateur) + '</span>';
   }
 
-  // Sans loop/playlist pour eviter les boutons |< >| de YouTube
   if (youtubeId && modale.open) {
     zoneVideo.innerHTML =
-      '<iframe src="https://www.youtube-nocookie.com/embed/' + youtubeId + '?autoplay=1&rel=0&modestbranding=1" ' +
+      '<iframe src="https://www.youtube-nocookie.com/embed/' + youtubeId + '?autoplay=1&rel=0" ' +
       'title="Bande-annonce de ' + film.titre + '" allow="autoplay; encrypted-media" ' +
       'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
   }
@@ -469,6 +673,17 @@ async function initialiserPageArchives() {
 
   async function rafraichirVue() {
     if (modeActif === 'watchlist') {
+      if (!getUtilisateurConnecte()) {
+        grille.innerHTML =
+          '<div style="grid-column: 1 / -1; padding: 28px; background: var(--noir-carte); border: 1px solid var(--bordure); border-radius: 6px;">' +
+            '<p style="color: var(--gris); margin-bottom: 16px;">Connectez-vous ou créez un compte pour retrouver votre liste personnelle de films.</p>' +
+            '<button type="button" class="btn btn-clair" id="btn-co-watchlist">Se connecter / Créer un compte</button>' +
+          '</div>';
+        document.getElementById('btn-co-watchlist').addEventListener('click', function () {
+          ouvrirModaleCompte('Connectez-vous pour accéder à Ma Liste.', rafraichirVue);
+        });
+        return;
+      }
       const favoris = await synchroniserWatchlistDepuisSupabase();
       afficher(favoris);
     } else {
@@ -510,7 +725,7 @@ async function initialiserPageArchives() {
 }
 
 /* ===========================
-   Page Vote (Prochaine seance)
+   Page Vote (Prochaine seance, 1 vote par compte)
    =========================== */
 async function initialiserPageVote() {
   const grille = document.getElementById('grille-votes');
@@ -562,7 +777,14 @@ async function initialiserPageVote() {
 
       const bouton = carte.querySelector('button');
       bouton.addEventListener('click', async function () {
-        await voterPourFilm(film.id);
+        const res = await voterPourFilm(film.id);
+        if (res.besoinConnexion) {
+          ouvrirModaleCompte('Connectez-vous ou créez un compte pour voter pour la prochaine séance.', async function () {
+            await voterPourFilm(film.id);
+            afficherVotes();
+          });
+          return;
+        }
         afficherVotes();
       });
 
@@ -574,17 +796,28 @@ async function initialiserPageVote() {
 }
 
 /* ===========================
-   Page Critiques (Supabase / localStorage)
+   Page Critiques (Reservee aux comptes connectes)
    =========================== */
 async function initialiserPageCritiques() {
   const conteneur = document.getElementById('liste-critiques');
   const formulaire = document.getElementById('form-critique');
   const confirmation = document.getElementById('message-confirmation');
   const statutBdd = document.getElementById('statut-bdd');
+  const btnOuvrirCo = document.getElementById('btn-ouvrir-connexion-critique');
 
   if (statutBdd) {
     statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
   }
+
+  if (btnOuvrirCo) {
+    btnOuvrirCo.addEventListener('click', function () {
+      ouvrirModaleCompte('Connectez-vous ou créez un compte pour publier votre critique.', function () {
+        mettreAJourVerrouCritiques();
+      });
+    });
+  }
+
+  mettreAJourVerrouCritiques();
 
   async function afficherCritiques() {
     const critiques = await lireCritiques();
@@ -610,14 +843,19 @@ async function initialiserPageCritiques() {
     formulaire.addEventListener('submit', async function (e) {
       e.preventDefault();
 
-      await ajouterCritique({
-        film: document.getElementById('critique-film').value,
-        auteur: document.getElementById('critique-auteur').value.trim(),
+      const res = await ajouterCritique({
+        film: document.getElementById('critique-film').value.trim(),
         note: document.getElementById('critique-note').value,
         texte: document.getElementById('critique-texte').value.trim()
       });
 
-      formulaire.reset();
+      if (res.besoinConnexion) {
+        ouvrirModaleCompte('Connectez-vous pour publier une critique.');
+        return;
+      }
+
+      document.getElementById('critique-film').value = '';
+      document.getElementById('critique-texte').value = '';
       confirmation.classList.add('visible');
       setTimeout(function () {
         confirmation.classList.remove('visible');

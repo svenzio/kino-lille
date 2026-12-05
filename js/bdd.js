@@ -1,4 +1,4 @@
-// Gestion de la base de donnees : Supabase (PostgreSQL cloud) + secours localStorage
+// Base de donnees & Comptes utilisateurs : Supabase (Auth + PostgreSQL) ou secours localStorage
 
 function supabaseActif() {
   return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
@@ -6,29 +6,167 @@ function supabaseActif() {
 
 function getNomBase() {
   if (supabaseActif()) {
-    return 'Supabase PostgreSQL (Connecté)';
+    return 'Supabase PostgreSQL + Auth (Connecté)';
   }
   return 'Base locale du navigateur (prête pour Supabase)';
 }
 
-function headersSupabase() {
+function headersSupabase(token) {
   return {
     'Content-Type': 'application/json',
     apikey: CONFIG.SUPABASE_ANON_KEY,
-    Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
+    Authorization: 'Bearer ' + (token || CONFIG.SUPABASE_ANON_KEY)
   };
 }
 
 /* ===========================
-   1. Ma Liste / Watchlist (table "watchlist" sur Supabase + localStorage)
+   1. Authentification (Inscription / Connexion / Deconnexion)
    =========================== */
-function lireWatchlist() {
-  const texte = localStorage.getItem('kino_watchlist_films');
-  if (!texte) {
-    const depart = FILMS_PAR_DEFAUT.slice(0, 2);
-    localStorage.setItem('kino_watchlist_films', JSON.stringify(depart));
-    return depart;
+function getUtilisateurConnecte() {
+  const texte = localStorage.getItem('kino_session');
+  if (!texte) return null;
+  try {
+    return JSON.parse(texte);
+  } catch (e) {
+    return null;
   }
+}
+
+function sauvegarderSession(utilisateur) {
+  localStorage.setItem('kino_session', JSON.stringify(utilisateur));
+}
+
+function seDeconnecter() {
+  localStorage.removeItem('kino_session');
+  mettreAJourInterfaceCompte();
+  mettreAJourCompteurWatchlist();
+}
+
+async function creerCompte(pseudo, email, motDePasse) {
+  const emailPropre = email.trim().toLowerCase();
+  const pseudoPropre = pseudo.trim();
+
+  if (motDePasse.length < 6) {
+    return { ok: false, message: 'Le mot de passe doit contenir au moins 6 caractères.' };
+  }
+
+  // Mode Supabase Auth reel
+  if (supabaseActif()) {
+    try {
+      const reponse = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/signup', {
+        method: 'POST',
+        headers: headersSupabase(),
+        body: JSON.stringify({
+          email: emailPropre,
+          password: motDePasse,
+          data: { pseudo: pseudoPropre }
+        })
+      });
+      const donnees = await reponse.json();
+      if (!reponse.ok) {
+        return { ok: false, message: donnees.msg || donnees.error_description || 'Impossible de créer le compte.' };
+      }
+      const user = donnees.user || donnees;
+      const session = {
+        id: user.id || emailPropre,
+        pseudo: pseudoPropre,
+        email: emailPropre,
+        token: donnees.access_token || ''
+      };
+      sauvegarderSession(session);
+      await synchroniserWatchlistDepuisSupabase();
+      return { ok: true, utilisateur: session };
+    } catch (erreur) {
+      return { ok: false, message: 'Erreur réseau lors de la création du compte.' };
+    }
+  }
+
+  // Mode localStorage (base locale du navigateur)
+  const comptes = JSON.parse(localStorage.getItem('kino_comptes') || '[]');
+  const existe = comptes.some(function (c) {
+    return c.email === emailPropre;
+  });
+
+  if (existe) {
+    return { ok: false, message: 'Un compte existe déjà avec cette adresse e-mail.' };
+  }
+
+  const nouveau = {
+    id: 'user_' + Date.now(),
+    pseudo: pseudoPropre,
+    email: emailPropre,
+    motDePasse: motDePasse
+  };
+  comptes.push(nouveau);
+  localStorage.setItem('kino_comptes', JSON.stringify(comptes));
+
+  const session = { id: nouveau.id, pseudo: nouveau.pseudo, email: nouveau.email, token: '' };
+  sauvegarderSession(session);
+  return { ok: true, utilisateur: session };
+}
+
+async function seConnecter(email, motDePasse) {
+  const emailPropre = email.trim().toLowerCase();
+
+  // Mode Supabase Auth reel
+  if (supabaseActif()) {
+    try {
+      const reponse = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: headersSupabase(),
+        body: JSON.stringify({
+          email: emailPropre,
+          password: motDePasse
+        })
+      });
+      const donnees = await reponse.json();
+      if (!reponse.ok) {
+        return { ok: false, message: 'Email ou mot de passe incorrect.' };
+      }
+      const meta = donnees.user && donnees.user.user_metadata ? donnees.user.user_metadata : {};
+      const session = {
+        id: donnees.user.id,
+        pseudo: meta.pseudo || emailPropre.split('@')[0],
+        email: emailPropre,
+        token: donnees.access_token
+      };
+      sauvegarderSession(session);
+      await synchroniserWatchlistDepuisSupabase();
+      return { ok: true, utilisateur: session };
+    } catch (erreur) {
+      return { ok: false, message: 'Erreur réseau lors de la connexion.' };
+    }
+  }
+
+  // Mode localStorage
+  const comptes = JSON.parse(localStorage.getItem('kino_comptes') || '[]');
+  const trouve = comptes.find(function (c) {
+    return c.email === emailPropre && c.motDePasse === motDePasse;
+  });
+
+  if (!trouve) {
+    return { ok: false, message: 'Email ou mot de passe incorrect (créez un compte si c’est votre première visite).' };
+  }
+
+  const session = { id: trouve.id, pseudo: trouve.pseudo, email: trouve.email, token: '' };
+  sauvegarderSession(session);
+  return { ok: true, utilisateur: session };
+}
+
+/* ===========================
+   2. Ma Liste / Watchlist (liee au compte connecte)
+   =========================== */
+function cleWatchlistLocale() {
+  const user = getUtilisateurConnecte();
+  if (!user) return null;
+  return 'kino_watchlist_' + user.id;
+}
+
+function lireWatchlist() {
+  const cle = cleWatchlistLocale();
+  if (!cle) return [];
+  const texte = localStorage.getItem(cle);
+  if (!texte) return [];
   try {
     return JSON.parse(texte);
   } catch (e) {
@@ -37,11 +175,18 @@ function lireWatchlist() {
 }
 
 async function synchroniserWatchlistDepuisSupabase() {
-  if (!supabaseActif()) return lireWatchlist();
+  const user = getUtilisateurConnecte();
+  if (!user || !supabaseActif()) return lireWatchlist();
 
   try {
-    const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist?select=*&order=created_at.desc', {
-      headers: headersSupabase()
+    const url =
+      CONFIG.SUPABASE_URL +
+      '/rest/v1/watchlist?user_id=eq.' +
+      encodeURIComponent(user.id) +
+      '&select=*&order=created_at.desc';
+
+    const reponse = await fetch(url, {
+      headers: headersSupabase(user.token)
     });
     if (reponse.ok) {
       const lignes = await reponse.json();
@@ -61,12 +206,12 @@ async function synchroniserWatchlistDepuisSupabase() {
           synopsis: l.synopsis || ''
         };
       });
-      localStorage.setItem('kino_watchlist_films', JSON.stringify(films));
+      localStorage.setItem(cleWatchlistLocale(), JSON.stringify(films));
       mettreAJourCompteurWatchlist();
       return films;
     }
   } catch (erreur) {
-    console.log('Sync watchlist Supabase impossible, utilisation locale.');
+    console.log('Sync watchlist Supabase impossible.');
   }
   return lireWatchlist();
 }
@@ -79,6 +224,11 @@ function estDansWatchlist(idFilm) {
 }
 
 async function basculerWatchlist(film) {
+  const user = getUtilisateurConnecte();
+  if (!user) {
+    return { besoinConnexion: true };
+  }
+
   const id = Number(film.id);
   let liste = lireWatchlist();
   const dejaPresent = estDansWatchlist(id);
@@ -89,10 +239,17 @@ async function basculerWatchlist(film) {
     });
     if (supabaseActif()) {
       try {
-        await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist?film_id=eq.' + id, {
-          method: 'DELETE',
-          headers: headersSupabase()
-        });
+        await fetch(
+          CONFIG.SUPABASE_URL +
+            '/rest/v1/watchlist?user_id=eq.' +
+            encodeURIComponent(user.id) +
+            '&film_id=eq.' +
+            id,
+          {
+            method: 'DELETE',
+            headers: headersSupabase(user.token)
+          }
+        );
       } catch (e) {}
     }
   } else {
@@ -101,8 +258,9 @@ async function basculerWatchlist(film) {
       try {
         await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist', {
           method: 'POST',
-          headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase()),
+          headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
           body: JSON.stringify({
+            user_id: user.id,
             film_id: id,
             titre: film.titre,
             genres: film.realisateur,
@@ -116,9 +274,9 @@ async function basculerWatchlist(film) {
     }
   }
 
-  localStorage.setItem('kino_watchlist_films', JSON.stringify(liste));
+  localStorage.setItem(cleWatchlistLocale(), JSON.stringify(liste));
   mettreAJourCompteurWatchlist();
-  return !dejaPresent;
+  return { ajoute: !dejaPresent };
 }
 
 function mettreAJourCompteurWatchlist() {
@@ -129,7 +287,7 @@ function mettreAJourCompteurWatchlist() {
 }
 
 /* ===========================
-   2. Votes (table "votes" sur Supabase + localStorage)
+   3. Votes (Prochaine seance, 1 vote par compte et par film)
    =========================== */
 async function lireVotes() {
   if (supabaseActif()) {
@@ -145,9 +303,7 @@ async function lireVotes() {
         });
         return resultat;
       }
-    } catch (erreur) {
-      console.log('Lecture votes Supabase impossible, bascule en local.');
-    }
+    } catch (erreur) {}
   }
 
   const texte = localStorage.getItem('kino_votes');
@@ -163,38 +319,47 @@ async function lireVotes() {
 }
 
 function aDejaVote(idFilm) {
-  const votesPerso = JSON.parse(localStorage.getItem('kino_mes_votes') || '[]');
+  const user = getUtilisateurConnecte();
+  if (!user) return false;
+  const cle = 'kino_votes_' + user.id;
+  const votesPerso = JSON.parse(localStorage.getItem(cle) || '[]');
   return votesPerso.includes(Number(idFilm));
 }
 
 async function voterPourFilm(idFilm) {
+  const user = getUtilisateurConnecte();
+  if (!user) {
+    return { besoinConnexion: true };
+  }
+
   const id = Number(idFilm);
-  if (aDejaVote(id)) return false;
+  if (aDejaVote(id)) return { ok: false };
 
   const votes = await lireVotes();
   const nouveauTotal = (votes[id] || 0) + 1;
   votes[id] = nouveauTotal;
 
   localStorage.setItem('kino_votes', JSON.stringify(votes));
-  const mesVotes = JSON.parse(localStorage.getItem('kino_mes_votes') || '[]');
+  const cle = 'kino_votes_' + user.id;
+  const mesVotes = JSON.parse(localStorage.getItem(cle) || '[]');
   mesVotes.push(id);
-  localStorage.setItem('kino_mes_votes', JSON.stringify(mesVotes));
+  localStorage.setItem(cle, JSON.stringify(mesVotes));
 
   if (supabaseActif()) {
     try {
       await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes', {
         method: 'POST',
-        headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase()),
+        headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
         body: JSON.stringify({ film_id: id, total: nouveauTotal })
       });
     } catch (erreur) {}
   }
 
-  return true;
+  return { ok: true };
 }
 
 /* ===========================
-   3. Critiques des membres (table "critiques" sur Supabase + localStorage)
+   4. Critiques des membres (Reserve aux comptes connectes)
    =========================== */
 async function lireCritiques() {
   if (supabaseActif()) {
@@ -205,9 +370,7 @@ async function lireCritiques() {
       if (reponse.ok) {
         return await reponse.json();
       }
-    } catch (erreur) {
-      console.log('Lecture critiques Supabase impossible, bascule en local.');
-    }
+    } catch (erreur) {}
   }
 
   const texte = localStorage.getItem('kino_critiques');
@@ -219,11 +382,17 @@ async function lireCritiques() {
 }
 
 async function ajouterCritique(nouvelleCritique) {
+  const user = getUtilisateurConnecte();
+  if (!user) {
+    return { besoinConnexion: true };
+  }
+
   const aujourdHui = new Date().toLocaleDateString('fr-FR');
   const objet = {
     id: Date.now(),
+    user_id: user.id,
     film: nouvelleCritique.film,
-    auteur: nouvelleCritique.auteur,
+    auteur: user.pseudo,
     note: Number(nouvelleCritique.note),
     date: aujourdHui,
     texte: nouvelleCritique.texte
@@ -233,8 +402,9 @@ async function ajouterCritique(nouvelleCritique) {
     try {
       await fetch(CONFIG.SUPABASE_URL + '/rest/v1/critiques', {
         method: 'POST',
-        headers: headersSupabase(),
+        headers: headersSupabase(user.token),
         body: JSON.stringify({
+          user_id: objet.user_id,
           film: objet.film,
           auteur: objet.auteur,
           note: objet.note,
@@ -248,5 +418,5 @@ async function ajouterCritique(nouvelleCritique) {
   const liste = await lireCritiques();
   liste.unshift(objet);
   localStorage.setItem('kino_critiques', JSON.stringify(liste));
-  return objet;
+  return { ok: true, critique: objet };
 }

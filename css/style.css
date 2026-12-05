@@ -226,6 +226,53 @@ main {
   color: var(--noir);
 }
 
+.btn-compte-nav {
+  background-color: var(--rouge);
+  border: 1px solid var(--rouge);
+  border-radius: 4px;
+  color: var(--blanc);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 14px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.btn-compte-nav:hover {
+  background-color: #c10710;
+}
+
+.zone-utilisateur {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-pseudo {
+  font-family: var(--police-mono);
+  font-size: 11px;
+  color: var(--blanc);
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--bordure-forte);
+  border-radius: 4px;
+  padding: 7px 11px;
+  white-space: nowrap;
+}
+
+.btn-deconnexion {
+  background: none;
+  border: 1px solid var(--bordure);
+  border-radius: 4px;
+  color: var(--gris);
+  font-size: 11px;
+  padding: 7px 10px;
+}
+
+.btn-deconnexion:hover {
+  color: var(--blanc);
+  border-color: var(--blanc);
+}
+
 .bouton-burger {
   display: none;
   background: transparent;
@@ -583,13 +630,40 @@ main {
 }
 
 .carte-film:hover .cadre-image img {
-  transform: scale(1.1);
+  transform: scale(1.06);
+}
+
+/* Lecteur bande-annonce au survol (affiche UNIQUEMENT quand la video joue vraiment, recadre sans boutons YouTube) */
+.apercu-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  transition: opacity 0.45s ease;
+}
+
+.carte-film.video-prete .apercu-video {
+  opacity: 1;
+}
+
+.apercu-video iframe {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + 260px);
+  height: calc(100% + 160px);
+  transform: translate(-50%, -50%);
+  border: 0;
+  pointer-events: none;
 }
 
 .badge-format {
   position: absolute;
   top: 8px;
   left: 8px;
+  z-index: 3;
   background-color: rgba(10, 10, 12, 0.84);
   border: 1px solid var(--bordure);
   border-radius: 3px;
@@ -603,6 +677,7 @@ main {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -616,7 +691,7 @@ main {
   transition: opacity 0.25s ease;
 }
 
-.carte-film.en-apercu .badge-apercu {
+.carte-film.video-prete .badge-apercu {
   opacity: 1;
 }
 
@@ -1098,6 +1173,80 @@ dialog.modale-film::backdrop {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 18px;
+}
+
+/* Modale Connexion / Inscription */
+dialog.modale-compte {
+  margin: auto;
+  max-width: 440px;
+  width: calc(100% - 32px);
+  background-color: #141418;
+  color: var(--blanc);
+  border: 1px solid var(--bordure-forte);
+  border-radius: 8px;
+  padding: 0;
+}
+
+dialog.modale-compte:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.modale-compte::backdrop {
+  background-color: rgba(0, 0, 0, 0.84);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.onglets-compte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.onglet-compte {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--gris);
+  padding: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onglet-compte.actif {
+  color: var(--blanc);
+  border-bottom-color: var(--rouge);
+}
+
+.erreur-compte {
+  display: none;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--rouge);
+  border-radius: 4px;
+  font-size: 13px;
+  color: #ff8a8a;
+}
+
+.erreur-compte.visible {
+  display: block;
+}
+
+.info-compte-motif {
+  font-size: 13px;
+  color: var(--gris);
+  margin-bottom: 16px;
+}
+
+.verrou-critique {
+  text-align: center;
+  padding: 24px 10px;
+}
+
+.verrou-critique p {
+  color: var(--gris);
+  font-size: 14px;
+  margin-bottom: 18px;
 }
 
 /* ===========================
