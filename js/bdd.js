@@ -1,4 +1,4 @@
-// Gestion de la sauvegarde locale (localStorage) et optionnelle (Supabase)
+// Gestion de la base de donnees : Supabase (PostgreSQL cloud) + secours localStorage
 
 function supabaseActif() {
   return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
@@ -6,13 +6,21 @@ function supabaseActif() {
 
 function getNomBase() {
   if (supabaseActif()) {
-    return 'Supabase Cloud (PostgreSQL)';
+    return 'Supabase PostgreSQL (Connecté)';
   }
-  return 'Sauvegarde locale (navigateur)';
+  return 'Base locale du navigateur (prête pour Supabase)';
+}
+
+function headersSupabase() {
+  return {
+    'Content-Type': 'application/json',
+    apikey: CONFIG.SUPABASE_ANON_KEY,
+    Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
+  };
 }
 
 /* ===========================
-   1. Watchlist (tous les films TMDB)
+   1. Ma Liste / Watchlist (table "watchlist" sur Supabase + localStorage)
    =========================== */
 function lireWatchlist() {
   const texte = localStorage.getItem('kino_watchlist_films');
@@ -28,29 +36,89 @@ function lireWatchlist() {
   }
 }
 
+async function synchroniserWatchlistDepuisSupabase() {
+  if (!supabaseActif()) return lireWatchlist();
+
+  try {
+    const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist?select=*&order=created_at.desc', {
+      headers: headersSupabase()
+    });
+    if (reponse.ok) {
+      const lignes = await reponse.json();
+      const films = lignes.map(function (l) {
+        return {
+          id: l.film_id,
+          titre: l.titre,
+          realisateur: l.genres || 'Cinéma',
+          annee: l.annee || '----',
+          note: l.note || '8.0',
+          recommandation: 92,
+          format: 'MA LISTE',
+          duree: 'HD · VOSTFR',
+          image: l.image,
+          imageHero: l.image,
+          affiche: l.image,
+          synopsis: l.synopsis || ''
+        };
+      });
+      localStorage.setItem('kino_watchlist_films', JSON.stringify(films));
+      mettreAJourCompteurWatchlist();
+      return films;
+    }
+  } catch (erreur) {
+    console.log('Sync watchlist Supabase impossible, utilisation locale.');
+  }
+  return lireWatchlist();
+}
+
 function estDansWatchlist(idFilm) {
   const id = Number(idFilm);
-  const liste = lireWatchlist();
-  return liste.some(function (f) {
+  return lireWatchlist().some(function (f) {
     return Number(f.id) === id;
   });
 }
 
-function basculerWatchlist(film) {
+async function basculerWatchlist(film) {
   const id = Number(film.id);
   let liste = lireWatchlist();
+  const dejaPresent = estDansWatchlist(id);
 
-  if (estDansWatchlist(id)) {
+  if (dejaPresent) {
     liste = liste.filter(function (f) {
       return Number(f.id) !== id;
     });
+    if (supabaseActif()) {
+      try {
+        await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist?film_id=eq.' + id, {
+          method: 'DELETE',
+          headers: headersSupabase()
+        });
+      } catch (e) {}
+    }
   } else {
     liste.unshift(film);
+    if (supabaseActif()) {
+      try {
+        await fetch(CONFIG.SUPABASE_URL + '/rest/v1/watchlist', {
+          method: 'POST',
+          headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase()),
+          body: JSON.stringify({
+            film_id: id,
+            titre: film.titre,
+            genres: film.realisateur,
+            annee: String(film.annee),
+            note: String(film.note),
+            image: film.image,
+            synopsis: film.synopsis || ''
+          })
+        });
+      } catch (e) {}
+    }
   }
 
   localStorage.setItem('kino_watchlist_films', JSON.stringify(liste));
   mettreAJourCompteurWatchlist();
-  return estDansWatchlist(id);
+  return !dejaPresent;
 }
 
 function mettreAJourCompteurWatchlist() {
@@ -61,16 +129,13 @@ function mettreAJourCompteurWatchlist() {
 }
 
 /* ===========================
-   2. Votes (Prochaine seance)
+   2. Votes (table "votes" sur Supabase + localStorage)
    =========================== */
 async function lireVotes() {
   if (supabaseActif()) {
     try {
       const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes?select=*', {
-        headers: {
-          apikey: CONFIG.SUPABASE_ANON_KEY,
-          Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
-        }
+        headers: headersSupabase()
       });
       if (reponse.ok) {
         const lignes = await reponse.json();
@@ -81,7 +146,7 @@ async function lireVotes() {
         return resultat;
       }
     } catch (erreur) {
-      console.log('Lecture Supabase impossible, bascule en local.');
+      console.log('Lecture votes Supabase impossible, bascule en local.');
     }
   }
 
@@ -104,9 +169,7 @@ function aDejaVote(idFilm) {
 
 async function voterPourFilm(idFilm) {
   const id = Number(idFilm);
-  if (aDejaVote(id)) {
-    return false;
-  }
+  if (aDejaVote(id)) return false;
 
   const votes = await lireVotes();
   const nouveauTotal = (votes[id] || 0) + 1;
@@ -121,33 +184,23 @@ async function voterPourFilm(idFilm) {
     try {
       await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.SUPABASE_ANON_KEY,
-          Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY,
-          Prefer: 'resolution=merge-duplicates'
-        },
+        headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase()),
         body: JSON.stringify({ film_id: id, total: nouveauTotal })
       });
-    } catch (erreur) {
-      console.log('Enregistrement vote Supabase ignore.');
-    }
+    } catch (erreur) {}
   }
 
   return true;
 }
 
 /* ===========================
-   3. Critiques des membres
+   3. Critiques des membres (table "critiques" sur Supabase + localStorage)
    =========================== */
 async function lireCritiques() {
   if (supabaseActif()) {
     try {
       const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/critiques?select=*&order=id.desc', {
-        headers: {
-          apikey: CONFIG.SUPABASE_ANON_KEY,
-          Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
-        }
+        headers: headersSupabase()
       });
       if (reponse.ok) {
         return await reponse.json();
@@ -180,11 +233,7 @@ async function ajouterCritique(nouvelleCritique) {
     try {
       await fetch(CONFIG.SUPABASE_URL + '/rest/v1/critiques', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          apikey: CONFIG.SUPABASE_ANON_KEY,
-          Authorization: 'Bearer ' + CONFIG.SUPABASE_ANON_KEY
-        },
+        headers: headersSupabase(),
         body: JSON.stringify({
           film: objet.film,
           auteur: objet.auteur,
@@ -193,9 +242,7 @@ async function ajouterCritique(nouvelleCritique) {
           texte: objet.texte
         })
       });
-    } catch (erreur) {
-      console.log('Erreur ajout critique sur Supabase.');
-    }
+    } catch (erreur) {}
   }
 
   const liste = await lireCritiques();

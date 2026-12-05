@@ -1,35 +1,21 @@
-// Script principal de Kino Lille (Hero dynamique, rangees TMDB facon Netflix, apercus video)
+// Script principal de Kino Lille (Layout Netflix/Prime, apercus scenes HD sans pub, API TMDB + BDD)
 
 let filmCourantHero = 0;
 let minuteurHero = null;
-let delaiVideoHero = null;
-let sonHeroActif = false;
-
-// Construit l'URL d'un extrait YouTube muet en lecture automatique (sans controles)
-function creerUrlApercu(youtubeId, debut, avecSon) {
-  const muet = avecSon ? 0 : 1;
-  const secondes = debut || 18;
-  return (
-    'https://www.youtube-nocookie.com/embed/' +
-    youtubeId +
-    '?autoplay=1&mute=' +
-    muet +
-    '&controls=0&disablekb=1&fs=0&iv_load_policy=3&rel=0&playsinline=1&loop=1&playlist=' +
-    youtubeId +
-    '&start=' +
-    secondes
-  );
-}
 
 document.addEventListener('DOMContentLoaded', function () {
   initialiserMenuMobile();
   initialiserEnteteScroll();
+  initialiserRechercheRapide();
   initialiserModaleLightDismiss();
   initialiserFlechesDefilement();
   mettreAJourCompteurWatchlist();
 
+  // Synchronise la Watchlist avec Supabase si configure
+  synchroniserWatchlistDepuisSupabase();
+
   if (document.getElementById('hero-diapo')) {
-    initialiserAccueilNetflix();
+    initialiserAccueilStreaming();
   }
 
   if (document.getElementById('grille-archives')) {
@@ -46,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 /* ===========================
-   Navigation mobile & Scroll
+   Navigation, scroll & recherche rapide
    =========================== */
 function initialiserMenuMobile() {
   const bouton = document.getElementById('bouton-burger');
@@ -71,7 +57,20 @@ function initialiserEnteteScroll() {
   });
 }
 
-// Fleches gauche/droite pour faire defiler les rangees de films
+function initialiserRechercheRapide() {
+  const form = document.getElementById('recherche-rapide');
+  const champ = document.getElementById('champ-nav');
+  if (!form || !champ) return;
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const mot = champ.value.trim();
+    if (mot !== '') {
+      window.location.href = 'archives.html?q=' + encodeURIComponent(mot);
+    }
+  });
+}
+
 function initialiserFlechesDefilement() {
   const boutons = document.querySelectorAll('.btn-defiler');
   boutons.forEach(function (btn) {
@@ -79,31 +78,30 @@ function initialiserFlechesDefilement() {
       const rangee = document.getElementById(btn.dataset.cible);
       if (!rangee) return;
       const direction = Number(btn.dataset.dir);
-      rangee.scrollBy({ left: direction * 680, behavior: 'smooth' });
+      rangee.scrollBy({ left: direction * 720, behavior: 'smooth' });
     });
   });
 }
 
 /* ===========================
-   Page Accueil (facon Netflix / Prime)
+   Accueil Netflix / Amazon Prime
    =========================== */
-async function initialiserAccueilNetflix() {
-  // On charge les 3 rangees en parallele depuis l'API TMDB
-  const [tendances, nouveautes, classiques] = await Promise.all([
-    chargerTendancesTMDB(),
-    chargerNouveautesTMDB(),
-    chargerClassiquesTMDB()
+async function initialiserAccueilStreaming() {
+  const [populaires, top10, recents] = await Promise.all([
+    chargerPopulairesTMDB(),
+    chargerTop10TMDB(),
+    chargerRecentsTMDB()
   ]);
 
-  // 1. Hero plein ecran avec les 4 premieres tendances TMDB
-  initialiserHero(tendances.slice(0, 4));
+  // 1. Hero plein ecran avec les 4 plus gros films populaires
+  initialiserHero(populaires.slice(0, 4));
 
-  // 2. Remplissage des rangees horizontales
-  remplirConteneurFilms('rangee-tendances', tendances);
-  remplirConteneurFilms('rangee-nouveautes', nouveautes);
-  remplirConteneurFilms('rangee-classiques', classiques);
+  // 2. Rangees horizontales
+  remplirConteneurFilms('rangee-populaires', populaires);
+  remplirRangeeTop10('rangee-top10', top10);
+  remplirConteneurFilms('rangee-recents', recents);
 
-  // 3. Section Explorer par genre (onglets cliquables)
+  // 3. Onglets par genre
   initialiserSectionGenres();
 }
 
@@ -114,6 +112,27 @@ function remplirConteneurFilms(idConteneur, listeFilms) {
   conteneur.innerHTML = '';
   listeFilms.forEach(function (film) {
     conteneur.appendChild(creerCarteFilm(film));
+  });
+}
+
+// Rangee Top 10 numerotee (1 a 10 avec affiches verticales facon Netflix)
+function remplirRangeeTop10(idConteneur, listeFilms) {
+  const conteneur = document.getElementById(idConteneur);
+  if (!conteneur) return;
+
+  conteneur.innerHTML = '';
+  listeFilms.forEach(function (film, index) {
+    const article = document.createElement('article');
+    article.className = 'carte-top10';
+    article.innerHTML =
+      '<span class="rang-numero">' + (index + 1) + '</span>' +
+      '<img class="affiche-top10" src="' + (film.affiche || film.image) + '" alt="Affiche de ' + film.titre + '" loading="lazy">';
+
+    article.addEventListener('click', function () {
+      ouvrirModaleFilm(film);
+    });
+
+    conteneur.appendChild(article);
   });
 }
 
@@ -138,56 +157,29 @@ async function initialiserSectionGenres() {
     });
   });
 
-  // Charge Science-Fiction (878) par defaut
   chargerGenre(878);
 }
 
 /* ===========================
-   Diaporama Hero (01 / 04) + Video fond
+   Hero Billboard (Diaporama 01 / 04, zero pub)
    =========================== */
 function initialiserHero(filmsHero) {
-  const sectionHero = document.getElementById('hero-diapo');
-  const zoneVideoFond = document.getElementById('hero-video-fond');
   const barres = document.querySelectorAll('.diapo-barre');
-  const btnSon = document.getElementById('hero-son');
-
-  async function lancerVideoFond(film) {
-    if (!zoneVideoFond) return;
-    clearTimeout(delaiVideoHero);
-    zoneVideoFond.classList.remove('actif');
-    zoneVideoFond.innerHTML = '';
-
-    const youtubeId = await chercherBandeAnnonce(film);
-    if (!youtubeId) return;
-
-    // Verifie que l'utilisateur n'a pas deja change de film entre-temps
-    if (filmsHero[filmCourantHero].id !== film.id) return;
-
-    delaiVideoHero = setTimeout(function () {
-      const iframe = document.createElement('iframe');
-      iframe.src = creerUrlApercu(youtubeId, film.debutExtrait, sonHeroActif);
-      iframe.title = 'Aperçu de ' + film.titre;
-      iframe.allow = 'autoplay; encrypted-media';
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      iframe.addEventListener('load', function () {
-        setTimeout(function () {
-          zoneVideoFond.classList.add('actif');
-        }, 900);
-      });
-      zoneVideoFond.appendChild(iframe);
-    }, 800);
-  }
+  const sectionHero = document.getElementById('hero-diapo');
 
   function afficherSlide(index) {
     filmCourantHero = index;
     const film = filmsHero[index];
 
     document.getElementById('hero-image').src = film.imageHero || film.image;
-    document.getElementById('hero-image').alt = 'Photogramme du film ' + film.titre;
-    document.getElementById('hero-seance').textContent = film.seance + ' · ' + film.format;
+    document.getElementById('hero-image').alt = 'Scène du film ' + film.titre;
+    document.getElementById('hero-seance').textContent = 'N°' + (index + 1) + ' DES TENDANCES · FILM EN SALLE / STREAMING';
     document.getElementById('hero-titre').textContent = film.titre;
-    document.getElementById('hero-infos').textContent =
-      film.realisateur + ' · ' + film.annee + ' · ' + film.duree + ' · TMDB ' + film.note;
+    document.getElementById('hero-match').textContent = (film.recommandation || 94) + '% Recommandé';
+    document.getElementById('hero-annee').textContent = film.annee;
+    document.getElementById('hero-note').textContent = 'TMDB ' + film.note;
+    document.getElementById('hero-genre').textContent = film.realisateur;
+    document.getElementById('hero-synopsis').textContent = film.synopsis;
 
     document.getElementById('hero-numero').textContent = '0' + (index + 1);
 
@@ -197,12 +189,8 @@ function initialiserHero(filmsHero) {
 
     const btnWatch = document.getElementById('hero-watchlist');
     if (btnWatch) {
-      btnWatch.textContent = estDansWatchlist(film.id)
-        ? 'DANS MA WATCHLIST'
-        : 'AJOUTER À MA WATCHLIST';
+      btnWatch.textContent = estDansWatchlist(film.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
     }
-
-    lancerVideoFond(film);
   }
 
   barres.forEach(function (barre, i) {
@@ -227,14 +215,6 @@ function initialiserHero(filmsHero) {
     });
   }
 
-  if (btnSon) {
-    btnSon.addEventListener('click', function () {
-      sonHeroActif = !sonHeroActif;
-      btnSon.textContent = sonHeroActif ? 'SON : ACTIF' : 'SON : COUPÉ';
-      lancerVideoFond(filmsHero[filmCourantHero]);
-    });
-  }
-
   const btnBandeAnnonce = document.getElementById('hero-bande-annonce');
   if (btnBandeAnnonce) {
     btnBandeAnnonce.addEventListener('click', function () {
@@ -244,10 +224,10 @@ function initialiserHero(filmsHero) {
 
   const btnWatchlist = document.getElementById('hero-watchlist');
   if (btnWatchlist) {
-    btnWatchlist.addEventListener('click', function () {
+    btnWatchlist.addEventListener('click', async function () {
       const film = filmsHero[filmCourantHero];
-      const ajoute = basculerWatchlist(film);
-      btnWatchlist.textContent = ajoute ? 'DANS MA WATCHLIST' : 'AJOUTER À MA WATCHLIST';
+      const ajoute = await basculerWatchlist(film);
+      btnWatchlist.textContent = ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
     });
   }
 
@@ -256,7 +236,7 @@ function initialiserHero(filmsHero) {
     minuteurHero = setInterval(function () {
       const suivant = (filmCourantHero + 1) % filmsHero.length;
       afficherSlide(suivant);
-    }, 14000);
+    }, 8000);
   }
 
   afficherSlide(0);
@@ -264,79 +244,88 @@ function initialiserHero(filmsHero) {
 }
 
 /* ===========================
-   Carte Film + Apercu au survol
+   Carte Film (Apercu anime de vraies scenes HD au survol : ZERO pub, ZERO bouton YouTube)
    =========================== */
 function creerCarteFilm(film) {
   const article = document.createElement('article');
   article.className = 'carte-film';
 
   const dansListe = estDansWatchlist(film.id);
+  const match = film.recommandation || Math.min(99, Math.round(Number(film.note) * 11));
 
   article.innerHTML =
     '<div class="cadre-image">' +
-      '<img src="' + film.image + '" alt="Photogramme de ' + film.titre + '" loading="lazy">' +
-      '<div class="apercu-video"></div>' +
+      '<img src="' + film.image + '" alt="Scène de ' + film.titre + '" loading="lazy">' +
       '<span class="badge-format">' + film.format + '</span>' +
-      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU</span>' +
+      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU HD</span>' +
+      '<div class="points-scenes"></div>' +
     '</div>' +
-    '<h3 class="film-titre">' + film.titre + '</h3>' +
-    '<p class="film-real">' + film.realisateur + ' · ' + film.annee + '</p>' +
-    '<div class="film-meta">' +
-      '<div>' +
-        '<span class="note-tmdb">' + film.note + '</span> ' +
+    '<div class="carte-infos">' +
+      '<h3 class="film-titre">' + film.titre + '</h3>' +
+      '<div class="film-meta-rapide">' +
+        '<span class="badge-match">' + match + '%</span>' +
         '<span>' + film.annee + '</span>' +
+        '<span>TMDB ' + film.note + '</span>' +
       '</div>' +
-      '<button type="button" class="btn-coeur ' + (dansListe ? 'enregistre' : '') + '">' +
-        (dansListe ? 'SAUVEGARDÉ' : '+ LISTE') +
-      '</button>' +
+      '<p class="film-extrait-texte"></p>' +
+      '<div class="carte-actions">' +
+        '<button type="button" class="btn-mini btn-lire">&#9654; Bande-annonce</button>' +
+        '<button type="button" class="btn-mini btn-liste ' + (dansListe ? 'enregistre' : '') + '">' +
+          (dansListe ? '✓ Ma Liste' : '+ Ma Liste') +
+        '</button>' +
+      '</div>' +
     '</div>';
 
-  // Apercu video au survol de la carte (facon Netflix, sans boutons YouTube)
-  const zoneApercu = article.querySelector('.apercu-video');
-  let minuteurSurvol = null;
-  let minuteurFondu = null;
+  article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
-  article.addEventListener('mouseenter', function () {
-    minuteurSurvol = setTimeout(async function () {
-      const youtubeId = await chercherBandeAnnonce(film);
-      if (!youtubeId || !article.matches(':hover')) return;
+  // Apercu anime des vraies scenes HD du film au survol (zéro pub, zéro iframe YouTube)
+  const imageEl = article.querySelector('.cadre-image img');
+  const pointsEl = article.querySelector('.points-scenes');
+  let minuteurScenes = null;
 
-      const iframe = document.createElement('iframe');
-      iframe.src = creerUrlApercu(youtubeId, film.debutExtrait, false);
-      iframe.title = 'Extrait de ' + film.titre;
-      iframe.allow = 'autoplay; encrypted-media';
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  article.addEventListener('mouseenter', async function () {
+    const scenes = await chargerScenesFilm(film);
+    if (!article.matches(':hover')) return;
 
-      iframe.addEventListener('load', function () {
-        minuteurFondu = setTimeout(function () {
-          if (article.matches(':hover')) {
-            article.classList.add('en-lecture');
-          }
-        }, 950);
-      });
+    article.classList.add('en-apercu');
 
-      zoneApercu.innerHTML = '';
-      zoneApercu.appendChild(iframe);
-    }, 350);
+    if (scenes.length > 1) {
+      let idx = 0;
+
+      function majPoints() {
+        pointsEl.innerHTML = scenes
+          .map(function (_, i) {
+            return '<span class="point-scene ' + (i === idx ? 'actif' : '') + '"></span>';
+          })
+          .join('');
+      }
+
+      majPoints();
+      minuteurScenes = setInterval(function () {
+        idx = (idx + 1) % scenes.length;
+        imageEl.src = scenes[idx];
+        majPoints();
+      }, 1600);
+    }
   });
 
   article.addEventListener('mouseleave', function () {
-    clearTimeout(minuteurSurvol);
-    clearTimeout(minuteurFondu);
-    article.classList.remove('en-lecture');
-    zoneApercu.innerHTML = '';
+    clearInterval(minuteurScenes);
+    article.classList.remove('en-apercu');
+    imageEl.src = film.image;
+    pointsEl.innerHTML = '';
   });
 
-  // Bouton Watchlist
-  const btnListe = article.querySelector('.btn-coeur');
-  btnListe.addEventListener('click', function (e) {
+  // Bouton + Ma Liste
+  const btnListe = article.querySelector('.btn-liste');
+  btnListe.addEventListener('click', async function (e) {
     e.stopPropagation();
-    const ajoute = basculerWatchlist(film);
+    const ajoute = await basculerWatchlist(film);
     btnListe.classList.toggle('enregistre', ajoute);
-    btnListe.textContent = ajoute ? 'SAUVEGARDÉ' : '+ LISTE';
+    btnListe.textContent = ajoute ? '✓ Ma Liste' : '+ Ma Liste';
   });
 
-  // Clic sur la carte pour ouvrir la fiche complete + bande-annonce
+  // Clic sur la carte ou sur "Bande-annonce"
   article.addEventListener('click', function () {
     ouvrirModaleFilm(film);
   });
@@ -345,34 +334,27 @@ function creerCarteFilm(film) {
 }
 
 /* ===========================
-   Modale native <dialog>
+   Modale native <dialog> (Bande-annonce sans boutons de playlist |< >|)
    =========================== */
 async function ouvrirModaleFilm(film) {
   const modale = document.getElementById('modale-film');
   if (!modale) return;
 
-  // Coupe l'apercu en arriere-plan pendant la lecture en grand
-  const fondHero = document.getElementById('hero-video-fond');
-  if (fondHero) {
-    fondHero.classList.remove('actif');
-    fondHero.innerHTML = '';
-  }
-
   document.getElementById('modale-titre').textContent = film.titre;
-  document.getElementById('modale-infos').textContent =
-    film.realisateur + ' · ' + film.annee + ' · ' + film.duree + ' · NOTE TMDB ' + film.note;
+  document.getElementById('modale-infos').innerHTML =
+    '<span class="badge-match">' + (film.recommandation || 94) + '% Recommandé</span>' +
+    '<span>' + film.annee + '</span>' +
+    '<span class="badge-hd">HD</span>' +
+    '<span>TMDB ' + film.note + '</span>' +
+    '<span>' + film.realisateur + '</span>';
   document.getElementById('modale-synopsis').textContent = film.synopsis;
 
-  // Bouton Watchlist dans la modale
   const btnWatchModale = document.getElementById('modale-btn-watchlist');
   if (btnWatchModale) {
-    btnWatchModale.textContent = estDansWatchlist(film.id)
-      ? 'DANS MA WATCHLIST'
-      : 'AJOUTER À MA WATCHLIST';
-
-    btnWatchModale.onclick = function () {
-      const ajoute = basculerWatchlist(film);
-      btnWatchModale.textContent = ajoute ? 'DANS MA WATCHLIST' : 'AJOUTER À MA WATCHLIST';
+    btnWatchModale.textContent = estDansWatchlist(film.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
+    btnWatchModale.onclick = async function () {
+      const ajoute = await basculerWatchlist(film);
+      btnWatchModale.textContent = ajoute ? '✓ Dans Ma Liste' : '+ Ma Liste';
     };
   }
 
@@ -381,26 +363,25 @@ async function ouvrirModaleFilm(film) {
 
   modale.showModal();
 
-  // Charge en parallele la bande-annonce YouTube et les details (duree reelle)
   const [youtubeId, details] = await Promise.all([
     chercherBandeAnnonce(film),
     chargerDetailsFilm(film.id)
   ]);
 
   if (details) {
-    document.getElementById('modale-infos').textContent =
-      (details.genres || film.realisateur) +
-      ' · ' +
-      film.annee +
-      ' · ' +
-      details.duree +
-      ' · NOTE TMDB ' +
-      film.note;
+    document.getElementById('modale-infos').innerHTML =
+      '<span class="badge-match">' + (film.recommandation || 94) + '% Recommandé</span>' +
+      '<span>' + film.annee + '</span>' +
+      '<span>' + details.duree + '</span>' +
+      '<span class="badge-hd">4K HD</span>' +
+      '<span>TMDB ' + film.note + '</span>' +
+      '<span>' + (details.genres || film.realisateur) + '</span>';
   }
 
+  // Sans loop/playlist pour eviter les boutons |< >| de YouTube
   if (youtubeId && modale.open) {
     zoneVideo.innerHTML =
-      '<iframe src="https://www.youtube-nocookie.com/embed/' + youtubeId + '?autoplay=1&rel=0" ' +
+      '<iframe src="https://www.youtube-nocookie.com/embed/' + youtubeId + '?autoplay=1&rel=0&modestbranding=1" ' +
       'title="Bande-annonce de ' + film.titre + '" allow="autoplay; encrypted-media" ' +
       'referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
   }
@@ -414,7 +395,6 @@ async function ouvrirModaleFilm(film) {
   );
 }
 
-// Fermeture au clic en dehors du <dialog> pour les navigateurs sans closedby="any"
 function initialiserModaleLightDismiss() {
   if ('closedBy' in HTMLDialogElement.prototype) return;
 
@@ -445,7 +425,7 @@ function initialiserModaleLightDismiss() {
 }
 
 /* ===========================
-   Page Archives & Recherche TMDB
+   Page Catalogue & Ma Liste (archives.html)
    =========================== */
 async function initialiserPageArchives() {
   const grille = document.getElementById('grille-archives');
@@ -455,20 +435,20 @@ async function initialiserPageArchives() {
   const boutonsOnglet = document.querySelectorAll('.filtre-btn');
 
   if (statut) {
-    statut.textContent = tmdbActif()
-      ? 'API TMDB CONNECTÉE — RECHERCHE MONDIALE EN DIRECT ACTIVÉE'
-      : 'CATALOGUE LOCAL ACTIF';
+    statut.textContent = 'API TMDB CONNECTÉE · BASE : ' + getNomBase();
   }
 
-  const [tendances, classiques] = await Promise.all([
-    chargerTendancesTMDB(),
-    chargerClassiquesTMDB()
+  const [populaires, top10] = await Promise.all([
+    chargerPopulairesTMDB(),
+    chargerTop10TMDB()
   ]);
 
-  const catalogueInitial = tendances.slice(0, 8).concat(classiques.slice(0, 8));
+  const catalogueInitial = populaires.concat(top10);
   let modeActif = 'catalogue';
 
   const params = new URLSearchParams(window.location.search);
+  const rechercheUrl = params.get('q');
+
   if (params.get('vue') === 'watchlist') {
     modeActif = 'watchlist';
     boutonsOnglet.forEach(function (b) {
@@ -487,9 +467,10 @@ async function initialiserPageArchives() {
     });
   }
 
-  function rafraichirVue() {
+  async function rafraichirVue() {
     if (modeActif === 'watchlist') {
-      afficher(lireWatchlist());
+      const favoris = await synchroniserWatchlistDepuisSupabase();
+      afficher(favoris);
     } else {
       afficher(catalogueInitial);
     }
@@ -519,7 +500,13 @@ async function initialiserPageArchives() {
     });
   }
 
-  rafraichirVue();
+  if (rechercheUrl) {
+    champ.value = rechercheUrl;
+    const resultats = await rechercherFilms(rechercheUrl);
+    afficher(resultats);
+  } else {
+    rafraichirVue();
+  }
 }
 
 /* ===========================
@@ -530,7 +517,7 @@ async function initialiserPageVote() {
   const statutBdd = document.getElementById('statut-bdd');
 
   if (statutBdd) {
-    statutBdd.textContent = 'STOCKAGE : ' + getNomBase();
+    statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
   }
 
   async function afficherVotes() {
@@ -559,7 +546,7 @@ async function initialiserPageVote() {
             '<p class="film-real">' + film.realisateur + ' · ' + film.annee + ' · ' + film.duree + '</p>' +
           '</div>' +
           '<div>' +
-            '<div class="film-meta">' +
+            '<div class="film-meta-rapide" style="justify-content: space-between;">' +
               '<span>' + nb + ' VOTES</span>' +
               '<span>' + pourcent + '%</span>' +
             '</div>' +
@@ -569,7 +556,7 @@ async function initialiserPageVote() {
           '</div>' +
           '<button type="button" class="btn ' + (deja ? 'btn-contour' : 'btn-clair') + '" ' +
             (deja ? 'disabled' : '') + '>' +
-            (deja ? 'VOTE ENREGISTRÉ' : 'VOTER POUR CE FILM') +
+            (deja ? 'Vote enregistré' : 'Voter pour ce film') +
           '</button>' +
         '</div>';
 
@@ -587,7 +574,7 @@ async function initialiserPageVote() {
 }
 
 /* ===========================
-   Page Critiques (localStorage / Supabase)
+   Page Critiques (Supabase / localStorage)
    =========================== */
 async function initialiserPageCritiques() {
   const conteneur = document.getElementById('liste-critiques');
@@ -596,7 +583,7 @@ async function initialiserPageCritiques() {
   const statutBdd = document.getElementById('statut-bdd');
 
   if (statutBdd) {
-    statutBdd.textContent = 'STOCKAGE : ' + getNomBase();
+    statutBdd.textContent = 'BASE DE DONNÉES : ' + getNomBase();
   }
 
   async function afficherCritiques() {

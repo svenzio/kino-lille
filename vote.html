@@ -13,33 +13,40 @@
 <body>
   <header class="entete entete-solide">
     <div class="conteneur barre-nav">
-      <a href="index.html" class="logo">
-        <span class="logo-nom">KINO</span>
-        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
-      </a>
+      <div class="nav-gauche">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO<span>.</span></span>
+          <span class="logo-sous">LILLE · CINÉMA</span>
+        </a>
 
-      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+        <nav aria-label="Navigation principale">
+          <ul class="menu" id="menu-principal">
+            <li class="avec-sous-menu">
+              <a href="index.html">Accueil</a>
+              <ul class="sous-menu">
+                <li><a href="index.html#populaires">Films populaires</a></li>
+                <li><a href="index.html#top10">Top 10 des classiques</a></li>
+                <li><a href="index.html#recents">Sorties récentes</a></li>
+                <li><a href="index.html#genres">Parcourir par genre</a></li>
+              </ul>
+            </li>
+            <li><a href="archives.html">Catalogue</a></li>
+            <li><a href="critiques.html">Critiques</a></li>
+            <li><a href="vote.html" class="actif">Vote séance</a></li>
+            <li><a href="credits.html">Crédits</a></li>
+          </ul>
+        </nav>
+      </div>
 
-      <nav aria-label="Navigation principale">
-        <ul class="menu" id="menu-principal">
-          <li class="avec-sous-menu">
-            <a href="index.html">Programme</a>
-            <ul class="sous-menu">
-              <li><a href="index.html#selection">Sélection du mois</a></li>
-              <li><a href="vote.html">Voter pour la séance</a></li>
-              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
-            </ul>
-          </li>
-          <li><a href="archives.html">Archives</a></li>
-          <li><a href="critiques.html">Critiques</a></li>
-          <li><a href="vote.html" class="actif">Vote</a></li>
-          <li><a href="credits.html">Crédits</a></li>
-        </ul>
-      </nav>
-
-      <a href="archives.html?vue=watchlist" class="lien-watchlist">
-        WATCHLIST [<span id="compteur-watchlist">02</span>]
-      </a>
+      <div class="nav-droite">
+        <form class="recherche-nav" id="recherche-rapide">
+          <input type="search" id="champ-nav" placeholder="Rechercher un film…" aria-label="Rechercher un film">
+        </form>
+        <a href="archives.html?vue=watchlist" class="lien-watchlist">
+          MA LISTE [<span id="compteur-watchlist">02</span>]
+        </a>
+        <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+      </div>
     </div>
   </header>
 

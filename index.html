@@ -3,71 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Kino Lille : catalogue cinéma en direct connecté à TMDB — tendances, nouveautés, genres, bandes-annonces en aperçu au survol et Watchlist.">
-  <title>Kino Lille — Salle &amp; Archive de Cinéma</title>
+  <meta name="description" content="Kino Lille : plateforme cinéma façon Netflix et Amazon Prime connectée à l'API TMDB — vrais films populaires, Top 10, aperçus HD sans pub et Watchlist.">
+  <title>Kino Lille — Films &amp; Cinéma en Direct</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="entete">
     <div class="conteneur barre-nav">
-      <a href="index.html" class="logo">
-        <span class="logo-nom">KINO</span>
-        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
-      </a>
+      <div class="nav-gauche">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO<span>.</span></span>
+          <span class="logo-sous">LILLE · CINÉMA</span>
+        </a>
 
-      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+        <nav aria-label="Navigation principale">
+          <ul class="menu" id="menu-principal">
+            <li class="avec-sous-menu">
+              <a href="index.html" class="actif">Accueil</a>
+              <ul class="sous-menu">
+                <li><a href="index.html#populaires">Films populaires</a></li>
+                <li><a href="index.html#top10">Top 10 des classiques</a></li>
+                <li><a href="index.html#recents">Sorties récentes</a></li>
+                <li><a href="index.html#genres">Parcourir par genre</a></li>
+              </ul>
+            </li>
+            <li><a href="archives.html">Catalogue</a></li>
+            <li><a href="critiques.html">Critiques</a></li>
+            <li><a href="vote.html">Vote séance</a></li>
+            <li><a href="credits.html">Crédits</a></li>
+          </ul>
+        </nav>
+      </div>
 
-      <nav aria-label="Navigation principale">
-        <ul class="menu" id="menu-principal">
-          <li class="avec-sous-menu">
-            <a href="index.html" class="actif">Programme</a>
-            <ul class="sous-menu">
-              <li><a href="index.html#tendances">Tendances de la semaine</a></li>
-              <li><a href="index.html#nouveautes">Nouveautés au cinéma</a></li>
-              <li><a href="index.html#genres">Explorer par genre</a></li>
-              <li><a href="vote.html">Voter pour la séance</a></li>
-            </ul>
-          </li>
-          <li><a href="archives.html">Archives</a></li>
-          <li><a href="critiques.html">Critiques</a></li>
-          <li><a href="vote.html">Vote</a></li>
-          <li><a href="credits.html">Crédits</a></li>
-        </ul>
-      </nav>
-
-      <a href="archives.html?vue=watchlist" class="lien-watchlist">
-        WATCHLIST [<span id="compteur-watchlist">02</span>]
-      </a>
+      <div class="nav-droite">
+        <form class="recherche-nav" id="recherche-rapide">
+          <input type="search" id="champ-nav" placeholder="Rechercher un film…" aria-label="Rechercher un film">
+        </form>
+        <a href="archives.html?vue=watchlist" class="lien-watchlist">
+          MA LISTE [<span id="compteur-watchlist">02</span>]
+        </a>
+        <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+      </div>
     </div>
   </header>
 
   <main>
-    <!-- Hero plein ecran dynamique (Tendances TMDB + apercu video en fond) -->
+    <!-- Billboard Hero facon Netflix / Amazon Prime (zero pub, zoom cinema) -->
     <section class="hero" id="hero-diapo">
-      <img src="images/in-the-mood.jpg" alt="Photogramme du film à l'affiche" class="hero-image" id="hero-image">
-      <div class="hero-video-fond" id="hero-video-fond" aria-hidden="true"></div>
+      <img src="images/in-the-mood.jpg" alt="Affiche du film à la une" class="hero-image" id="hero-image">
       <div class="hero-voile"></div>
 
       <div class="conteneur hero-contenu">
         <div class="hero-texte">
           <p class="etiquette-seance">
             <span class="point-rouge"></span>
-            <span id="hero-seance">TENDANCE DE LA SEMAINE · API TMDB</span>
+            <span id="hero-seance">N°1 DES TENDANCES · TMDB</span>
           </p>
-          <h1 class="hero-titre" id="hero-titre">In the Mood for Love</h1>
-          <p class="hero-infos" id="hero-infos">CHARGEMENT DU CATALOGUE TMDB…</p>
+          <h1 class="hero-titre" id="hero-titre">Chargement…</h1>
+
+          <div class="hero-meta-ligne">
+            <span class="badge-match" id="hero-match">94% Recommandé</span>
+            <span id="hero-annee">2024</span>
+            <span class="badge-hd">4K HD</span>
+            <span id="hero-note">TMDB 8.5</span>
+            <span id="hero-genre">Science-Fiction</span>
+          </div>
+
+          <p class="hero-synopsis" id="hero-synopsis"></p>
 
           <div class="hero-actions">
             <button type="button" class="btn btn-clair" id="hero-bande-annonce">&#9654; Bande-annonce</button>
-            <button type="button" class="btn btn-contour" id="hero-watchlist">Ajouter à ma watchlist</button>
-            <button type="button" class="btn btn-contour" id="hero-son">Son : coupé</button>
+            <button type="button" class="btn btn-contour" id="hero-watchlist">+ Ma Liste</button>
           </div>
         </div>
 
-        <div class="diapo-controles" aria-label="Navigation du diaporama">
+        <div class="diapo-controles" aria-label="Changer le film à la une">
           <div class="diapo-numero">
             <strong id="hero-numero">01</strong> <span>/ 04</span>
           </div>
@@ -81,70 +94,71 @@
       </div>
     </section>
 
-    <!-- Rangee 1 : Tendances de la semaine -->
-    <section class="section-compacte" id="tendances">
+    <!-- Rangee 1 : Vrais films populaires -->
+    <section class="section-streaming" id="populaires">
       <div class="conteneur">
         <div class="entete-rangee">
-          <h2 class="titre-mono">TENDANCES DE LA SEMAINE <span>— EN DIRECT TMDB</span></h2>
+          <h2 class="titre-rangee">Populaires en ce moment <span>Survole pour l'aperçu</span></h2>
           <div class="controles-rangee">
-            <button type="button" class="btn-defiler" data-cible="rangee-tendances" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
-            <button type="button" class="btn-defiler" data-cible="rangee-tendances" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-populaires" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-populaires" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
           </div>
         </div>
-        <div class="rangee-films" id="rangee-tendances"></div>
+        <div class="rangee-films" id="rangee-populaires"></div>
       </div>
     </section>
 
-    <!-- Rangee 2 : Nouveautes au cinema -->
-    <section class="section-compacte" id="nouveautes">
+    <!-- Rangee 2 : TOP 10 numerote facon Netflix -->
+    <section class="section-streaming" id="top10">
       <div class="conteneur">
         <div class="entete-rangee">
-          <h2 class="titre-mono">NOUVEAUTÉS AU CINÉMA <span>— ACTUELLEMENT EN SALLE</span></h2>
+          <h2 class="titre-rangee">Top 10 des films les mieux notés <span>Classement TMDB</span></h2>
           <div class="controles-rangee">
-            <button type="button" class="btn-defiler" data-cible="rangee-nouveautes" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
-            <button type="button" class="btn-defiler" data-cible="rangee-nouveautes" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-top10" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-top10" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
           </div>
         </div>
-        <div class="rangee-films" id="rangee-nouveautes"></div>
+        <div class="rangee-films" id="rangee-top10"></div>
       </div>
     </section>
 
-    <!-- Section 3 : Explorer par genre (grille 4 colonnes) -->
-    <section class="section-compacte" id="genres">
+    <!-- Rangee 3 : Sorties recentes (2023 - 2026) -->
+    <section class="section-streaming" id="recents">
+      <div class="conteneur">
+        <div class="entete-rangee">
+          <h2 class="titre-rangee">Sorties récentes incontournables <span>2023 – 2026</span></h2>
+          <div class="controles-rangee">
+            <button type="button" class="btn-defiler" data-cible="rangee-recents" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-recents" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="rangee-films" id="rangee-recents"></div>
+      </div>
+    </section>
+
+    <!-- Section 4 : Explorer par genre -->
+    <section class="section-streaming" id="genres">
       <div class="conteneur">
         <div class="entete-section">
-          <h2 class="titre-mono">EXPLORER PAR GENRE <span>— CATALOGUE TMDB</span></h2>
+          <h2 class="titre-rangee">Parcourir par genre</h2>
 
-          <div class="filtres" aria-label="Filtrer par genre">
+          <div class="filtres" aria-label="Choisir un genre">
             <button type="button" class="filtre-btn actif" data-genre="878">Science-Fiction</button>
             <button type="button" class="filtre-btn" data-genre="28">Action</button>
             <button type="button" class="filtre-btn" data-genre="53">Thriller</button>
             <button type="button" class="filtre-btn" data-genre="18">Drame</button>
             <button type="button" class="filtre-btn" data-genre="16">Animation</button>
             <button type="button" class="filtre-btn" data-genre="27">Horreur</button>
+            <button type="button" class="filtre-btn" data-genre="35">Comédie</button>
           </div>
         </div>
 
         <div class="grille-films" id="grille-genres"></div>
       </div>
     </section>
-
-    <!-- Rangee 4 : Chefs-d'oeuvre & Classiques -->
-    <section class="section-compacte" id="classiques">
-      <div class="conteneur">
-        <div class="entete-rangee">
-          <h2 class="titre-mono">CHEFS-D'ŒUVRE &amp; CLASSIQUES <span>— LES MIEUX NOTÉS</span></h2>
-          <div class="controles-rangee">
-            <button type="button" class="btn-defiler" data-cible="rangee-classiques" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
-            <button type="button" class="btn-defiler" data-cible="rangee-classiques" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
-          </div>
-        </div>
-        <div class="rangee-films" id="rangee-classiques"></div>
-      </div>
-    </section>
   </main>
 
-  <!-- Modale native HTML5 pour voir la bande-annonce et le synopsis -->
+  <!-- Modale native HTML5 pour voir la bande-annonce (uniquement au clic) -->
   <dialog class="modale-film" id="modale-film" closedby="any" aria-labelledby="modale-titre">
     <div class="modale-entete">
       <h2 class="modale-titre" id="modale-titre">Titre du film</h2>
@@ -154,10 +168,10 @@
     </div>
     <div class="modale-corps">
       <div class="zone-video" id="zone-video"></div>
-      <p class="hero-infos" id="modale-infos" style="margin-bottom: 0;"></p>
+      <div class="hero-meta-ligne" id="modale-infos" style="margin-bottom: 6px;"></div>
       <p class="modale-synopsis" id="modale-synopsis"></p>
       <div class="modale-actions">
-        <button type="button" class="btn btn-clair" id="modale-btn-watchlist">Ajouter à ma watchlist</button>
+        <button type="button" class="btn btn-clair" id="modale-btn-watchlist">+ Ma Liste</button>
         <a href="critiques.html" class="btn btn-contour">Écrire une critique</a>
       </div>
     </div>
@@ -167,14 +181,14 @@
     <div class="conteneur">
       <div class="pied-ligne">
         <a href="index.html" class="logo">
-          <span class="logo-nom">KINO</span>
-          <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+          <span class="logo-nom">KINO<span>.</span></span>
+          <span class="logo-sous">LILLE · CINÉMA</span>
         </a>
         <ul class="pied-liens">
-          <li><a href="index.html">Programme</a></li>
-          <li><a href="archives.html">Archives</a></li>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="archives.html">Catalogue</a></li>
           <li><a href="critiques.html">Critiques</a></li>
-          <li><a href="vote.html">Vote</a></li>
+          <li><a href="vote.html">Vote séance</a></li>
           <li><a href="credits.html">Crédits &amp; Mentions légales</a></li>
         </ul>
       </div>
