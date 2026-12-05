@@ -367,7 +367,7 @@ function initialiserHero(filmsHero) {
     arreterVideoHero();
     if (!zoneVideoFond) return;
 
-    const attente = typeof delaiMs === 'number' ? delaiMs : 3000;
+    const attente = typeof delaiMs === 'number' ? delaiMs : 400;
 
     delaiVideoHero = setTimeout(async function () {
       delaiVideoHero = null;
@@ -413,7 +413,7 @@ function initialiserHero(filmsHero) {
                 clearTimeout(delaiAffichageHero);
                 delaiAffichageHero = setTimeout(function () {
                   zoneVideoFond.classList.add('actif');
-                }, 1700);
+                }, 2600);
               } else if (event.data === 0) {
                 event.target.seekTo(18);
                 event.target.playVideo();
@@ -631,7 +631,7 @@ function creerCarteFilm(film) {
                   if (article.matches(':hover')) {
                     article.classList.add('video-prete');
                   }
-                }, 1500);
+                }, 2500);
               } else if (event.data === 0) {
                 event.target.seekTo(20);
                 event.target.playVideo();
@@ -645,7 +645,7 @@ function creerCarteFilm(film) {
           }
         });
       });
-    }, 350);
+    }, 200);
   });
 
   article.addEventListener('mouseleave', arreterApercu);
