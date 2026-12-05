@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cahiers critiques de Kino Lille : lisez les avis des membres du ciné-club et publiez votre propre critique.">
+  <title>Critiques des membres — Kino Lille</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete entete-solide">
+    <div class="conteneur barre-nav">
+      <a href="index.html" class="logo">
+        <span class="logo-nom">KINO</span>
+        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+      </a>
+
+      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+
+      <nav aria-label="Navigation principale">
+        <ul class="menu" id="menu-principal">
+          <li class="avec-sous-menu">
+            <a href="index.html">Programme</a>
+            <ul class="sous-menu">
+              <li><a href="index.html#selection">Sélection du mois</a></li>
+              <li><a href="vote.html">Voter pour la séance</a></li>
+              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
+            </ul>
+          </li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html" class="actif">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits</a></li>
+        </ul>
+      </nav>
+
+      <a href="archives.html?vue=watchlist" class="lien-watchlist">
+        WATCHLIST [<span id="compteur-watchlist">02</span>]
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section-page">
+      <div class="conteneur">
+        <div class="entete-section">
+          <div>
+            <p class="titre-mono">CAHIERS CRITIQUES <span>— AVIS DE LA COMMUNAUTÉ</span></p>
+            <h1 class="titre-page">Critiques des membres</h1>
+            <p class="sous-titre-page">Partage ton regard après une séance. Les avis sont sauvegardés dans la base de données du ciné-club.</p>
+          </div>
+          <p class="bandeau-statut" id="statut-bdd" style="margin-bottom: 0;">Base de données</p>
+        </div>
+
+        <div class="mise-en-page-critiques">
+          <div class="liste-critiques" id="liste-critiques"></div>
+
+          <aside class="formulaire-boite">
+            <h2 class="titre-mono" style="margin-bottom: 22px;">PUBLIER UNE CRITIQUE</h2>
+            <form id="form-critique">
+              <div class="champ-groupe">
+                <label for="critique-film">Film vu</label>
+                <select id="critique-film" required>
+                  <option value="In the Mood for Love">In the Mood for Love (2000)</option>
+                  <option value="Paris, Texas">Paris, Texas (1984)</option>
+                  <option value="Fallen Angels">Fallen Angels (1995)</option>
+                  <option value="La Haine">La Haine (1995)</option>
+                  <option value="Portrait de la jeune fille en feu">Portrait de la jeune fille en feu (2019)</option>
+                </select>
+              </div>
+
+              <div class="champ-groupe">
+                <label for="critique-auteur">Votre prénom ou pseudo</label>
+                <input type="text" id="critique-auteur" placeholder="Ex : Lucas D." required>
+              </div>
+
+              <div class="champ-groupe">
+                <label for="critique-note">Note sur 5</label>
+                <select id="critique-note" required>
+                  <option value="5">5 / 5 — Chef-d'œuvre</option>
+                  <option value="4">4 / 5 — Très bon</option>
+                  <option value="3">3 / 5 — Intéressant</option>
+                  <option value="2">2 / 5 — Mitigé</option>
+                  <option value="1">1 / 5 — Déçu</option>
+                </select>
+              </div>
+
+              <div class="champ-groupe">
+                <label for="critique-texte">Votre critique</label>
+                <textarea id="critique-texte" rows="5" placeholder="Mise en scène, image, bande-son, ressenti en salle…" required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-clair" style="width: 100%;">Publier dans la base</button>
+              <p class="message-confirmation" id="message-confirmation">Critique enregistrée avec succès.</p>
+            </form>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied-page">
+    <div class="conteneur">
+      <div class="pied-ligne">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO</span>
+          <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+        </a>
+        <ul class="pied-liens">
+          <li><a href="index.html">Programme</a></li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits &amp; Mentions légales</a></li>
+        </ul>
+      </div>
+      <div class="pied-bas">
+        <span>© 2026 KINO LILLE — Ciné-club indépendant fictif.</span>
+        <a href="credits.html">Mentions légales</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/donnees.js"></script>
+  <script src="js/bdd.js"></script>
+  <script src="js/tmdb.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

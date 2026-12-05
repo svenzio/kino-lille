@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Votez pour la prochaine séance du ciné-club Kino Lille et consultez les informations pratiques de la salle.">
+  <title>Prochaine séance &amp; Vote — Kino Lille</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete entete-solide">
+    <div class="conteneur barre-nav">
+      <a href="index.html" class="logo">
+        <span class="logo-nom">KINO</span>
+        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+      </a>
+
+      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+
+      <nav aria-label="Navigation principale">
+        <ul class="menu" id="menu-principal">
+          <li class="avec-sous-menu">
+            <a href="index.html">Programme</a>
+            <ul class="sous-menu">
+              <li><a href="index.html#selection">Sélection du mois</a></li>
+              <li><a href="vote.html">Voter pour la séance</a></li>
+              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
+            </ul>
+          </li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html" class="actif">Vote</a></li>
+          <li><a href="credits.html">Crédits</a></li>
+        </ul>
+      </nav>
+
+      <a href="archives.html?vue=watchlist" class="lien-watchlist">
+        WATCHLIST [<span id="compteur-watchlist">02</span>]
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section-page">
+      <div class="conteneur">
+        <div class="entete-section">
+          <div>
+            <p class="titre-mono"><span class="point-rouge" style="margin-right: 8px;"></span>SCRUTIN OUVERT <span>— SÉANCE DU SAMEDI 26 DÉCEMBRE</span></p>
+            <h1 class="titre-page">Votez pour la prochaine séance</h1>
+            <p class="sous-titre-page">Chaque mois, les adhérents choisissent le film projeté en copie 35mm ou 4K restaurée lors de la soirée de clôture.</p>
+          </div>
+          <p class="bandeau-statut" id="statut-bdd" style="margin-bottom: 0;">Base de données</p>
+        </div>
+
+        <div class="grille-vote" id="grille-votes"></div>
+
+        <section class="infos-salle" id="infos-salle" aria-label="Informations pratiques">
+          <article class="bloc-info">
+            <h3>Adresse de la salle</h3>
+            <p>14 Rue Léon Gambetta<br>59000 Lille — Quartier Wazemmes<br>Métro : République Beaux-Arts ou Gambetta</p>
+          </article>
+
+          <article class="bloc-info">
+            <h3>Tarifs des projections</h3>
+            <p>Tarif étudiant : 5,00 €<br>Plein tarif : 8,50 €<br>Carnet 5 séances : 22,00 €</p>
+          </article>
+
+          <article class="bloc-info">
+            <h3>Jours d'ouverture</h3>
+            <p>Du mercredi au dimanche<br>Séances à 18h30 et 20h30 (VOSTFR)<br>Débat cinéphile chaque samedi soir</p>
+          </article>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied-page">
+    <div class="conteneur">
+      <div class="pied-ligne">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO</span>
+          <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+        </a>
+        <ul class="pied-liens">
+          <li><a href="index.html">Programme</a></li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits &amp; Mentions légales</a></li>
+        </ul>
+      </div>
+      <div class="pied-bas">
+        <span>© 2026 KINO LILLE — Ciné-club indépendant fictif.</span>
+        <a href="credits.html">Mentions légales</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/donnees.js"></script>
+  <script src="js/bdd.js"></script>
+  <script src="js/tmdb.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

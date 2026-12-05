@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Crédits, présentation de l'éditeur Kino Lille, objectifs du projet HTML/CSS, sources et mentions légales.">
+  <title>Crédits &amp; Mentions légales — Kino Lille</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete entete-solide">
+    <div class="conteneur barre-nav">
+      <a href="index.html" class="logo">
+        <span class="logo-nom">KINO</span>
+        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+      </a>
+
+      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+
+      <nav aria-label="Navigation principale">
+        <ul class="menu" id="menu-principal">
+          <li class="avec-sous-menu">
+            <a href="index.html">Programme</a>
+            <ul class="sous-menu">
+              <li><a href="index.html#selection">Sélection du mois</a></li>
+              <li><a href="vote.html">Voter pour la séance</a></li>
+              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
+            </ul>
+          </li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html" class="actif">Crédits</a></li>
+        </ul>
+      </nav>
+
+      <a href="archives.html?vue=watchlist" class="lien-watchlist">
+        WATCHLIST [<span id="compteur-watchlist">02</span>]
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section-page">
+      <div class="conteneur">
+        <div class="entete-section">
+          <div>
+            <p class="titre-mono">À PROPOS <span>— PROJET TECHNO WEB</span></p>
+            <h1 class="titre-page">Crédits &amp; Mentions légales</h1>
+            <p class="sous-titre-page">Présentation de l'éditeur fictif, objet du site, auteurs du projet, sources utilisées et mentions légales réglementaires.</p>
+          </div>
+        </div>
+
+        <div class="grille-credits">
+          <article class="carte-credit">
+            <h2>L'éditeur du site</h2>
+            <p>
+              <strong>Kino Lille</strong> est une association culturelle et salle de cinéma art &amp; essai fictive
+              implantée dans le quartier de Wazemmes à Lille. Elle a été imaginée pour valoriser le cinéma de
+              patrimoine, les copies restaurées en 35mm et les rencontres autour du septième art.
+            </p>
+            <p>
+              Ouverte en priorité aux étudiants et aux cinéphiles de la métropole lilloise, l'association propose
+              chaque semaine des projections en version originale sous-titrée suivies de discussions libres.
+            </p>
+          </article>
+
+          <article class="carte-credit">
+            <h2>Objet du site &amp; Auteurs</h2>
+            <p>
+              L'objet du site est de présenter la programmation mensuelle de Kino Lille, d'offrir un catalogue
+              consultable via l'API TMDB, de permettre aux membres de tenir leur Watchlist, de rédiger des
+              critiques et de voter pour la prochaine séance.
+            </p>
+            <ul class="liste-sources">
+              <li><strong>Auteur du projet :</strong> SEDDIK Mohamed-Anis</li>
+              <li><strong>Formation :</strong> L1 Informatique — Université Catholique de Lille (EDN)</li>
+              <li><strong>Enseignante :</strong> Faiza AJMI (Projet HTML / CSS)</li>
+            </ul>
+          </article>
+
+          <article class="carte-credit">
+            <h2>Sources &amp; Ressources</h2>
+            <ul class="liste-sources">
+              <li>API de données cinématographiques : <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">The Movie Database (TMDB)</a></li>
+              <li>Base de données gratuite PostgreSQL : <a href="https://supabase.com/" target="_blank" rel="noopener noreferrer">Supabase</a></li>
+              <li>Lecteur de bandes-annonces : <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+              <li>Polices typographiques : <a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">Google Fonts</a> (Cormorant Garamond, Inter, IBM Plex Mono)</li>
+              <li>Documentation HTML / CSS / JS : <a href="https://www.w3schools.com/" target="_blank" rel="noopener noreferrer">W3Schools</a> et <a href="https://developer.mozilla.org/fr/" target="_blank" rel="noopener noreferrer">MDN Web Docs</a></li>
+              <li>Visuels des fiches locales : photogrammes d'illustration originaux stockés dans le dossier <code>images/</code>.</li>
+            </ul>
+          </article>
+
+          <article class="carte-credit">
+            <h2>Mentions légales</h2>
+            <p>
+              Conformément à la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN)
+              et au décret n° 2007-750 du 9 mai 2007 relatif au registre du commerce et des sociétés :
+            </p>
+            <ul class="liste-sources">
+              <li><strong>Éditeur :</strong> Association fictive Kino Lille, 14 Rue Léon Gambetta, 59000 Lille.</li>
+              <li><strong>Directeur de publication :</strong> SEDDIK Mohamed-Anis.</li>
+              <li><strong>Hébergement :</strong> Site statique étudiant réalisé dans le cadre d'un projet universitaire.</li>
+              <li><strong>Propriété :</strong> Les textes de présentation sont originaux et rédigés pour ce projet.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied-page">
+    <div class="conteneur">
+      <div class="pied-ligne">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO</span>
+          <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+        </a>
+        <ul class="pied-liens">
+          <li><a href="index.html">Programme</a></li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits &amp; Mentions légales</a></li>
+        </ul>
+      </div>
+      <div class="pied-bas">
+        <span>© 2026 KINO LILLE — Ciné-club indépendant fictif.</span>
+        <a href="credits.html">Mentions légales</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/donnees.js"></script>
+  <script src="js/bdd.js"></script>
+  <script src="js/tmdb.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>

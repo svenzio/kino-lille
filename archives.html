@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explorez les archives de Kino Lille, recherchez un film sur l'API TMDB et consultez votre Watchlist.">
+  <title>Archives &amp; Watchlist — Kino Lille</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete entete-solide">
+    <div class="conteneur barre-nav">
+      <a href="index.html" class="logo">
+        <span class="logo-nom">KINO</span>
+        <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+      </a>
+
+      <button type="button" class="bouton-burger" id="bouton-burger">MENU</button>
+
+      <nav aria-label="Navigation principale">
+        <ul class="menu" id="menu-principal">
+          <li class="avec-sous-menu">
+            <a href="index.html">Programme</a>
+            <ul class="sous-menu">
+              <li><a href="index.html#selection">Sélection du mois</a></li>
+              <li><a href="vote.html">Voter pour la séance</a></li>
+              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
+            </ul>
+          </li>
+          <li><a href="archives.html" class="actif">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits</a></li>
+        </ul>
+      </nav>
+
+      <a href="archives.html?vue=watchlist" class="lien-watchlist">
+        WATCHLIST [<span id="compteur-watchlist">02</span>]
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="section-page">
+      <div class="conteneur">
+        <div class="entete-section">
+          <div>
+            <p class="titre-mono">CATALOGUE <span>— RECHERCHE TMDB &amp; FAVORIS</span></p>
+            <h1 class="titre-page">Archives &amp; Watchlist</h1>
+            <p class="sous-titre-page">Recherche un film par titre ou réalisateur, ouvre sa fiche pour lancer la bande-annonce, ou consulte ta liste de films à voir.</p>
+          </div>
+
+          <div class="filtres">
+            <button type="button" class="filtre-btn actif" data-vue="catalogue">Tout le catalogue</button>
+            <button type="button" class="filtre-btn" data-vue="watchlist">Ma Watchlist</button>
+          </div>
+        </div>
+
+        <form class="barre-recherche" id="form-recherche">
+          <input type="search" id="champ-recherche" class="champ-texte" placeholder="Rechercher un film ou un réalisateur (ex : Wong Kar-wai, La Haine…)">
+          <button type="submit" class="btn btn-clair">Rechercher</button>
+        </form>
+
+        <p class="bandeau-statut" id="statut-tmdb">Chargement du catalogue…</p>
+
+        <div class="grille-films" id="grille-archives"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="modale-film" id="modale-film" closedby="any" aria-labelledby="modale-titre">
+    <div class="modale-entete">
+      <h2 class="modale-titre" id="modale-titre">Titre du film</h2>
+      <form method="dialog">
+        <button type="submit" class="btn-fermer">FERMER</button>
+      </form>
+    </div>
+    <div class="modale-corps">
+      <div class="zone-video" id="zone-video"></div>
+      <p class="hero-infos" id="modale-infos" style="margin-bottom: 0;"></p>
+      <p class="modale-synopsis" id="modale-synopsis"></p>
+    </div>
+  </dialog>
+
+  <footer class="pied-page">
+    <div class="conteneur">
+      <div class="pied-ligne">
+        <a href="index.html" class="logo">
+          <span class="logo-nom">KINO</span>
+          <span class="logo-sous">LILLE · SALLE &amp; ARCHIVE</span>
+        </a>
+        <ul class="pied-liens">
+          <li><a href="index.html">Programme</a></li>
+          <li><a href="archives.html">Archives</a></li>
+          <li><a href="critiques.html">Critiques</a></li>
+          <li><a href="vote.html">Vote</a></li>
+          <li><a href="credits.html">Crédits &amp; Mentions légales</a></li>
+        </ul>
+      </div>
+      <div class="pied-bas">
+        <span>© 2026 KINO LILLE — Données films fournies par TMDB.</span>
+        <a href="credits.html">Mentions légales</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/donnees.js"></script>
+  <script src="js/bdd.js"></script>
+  <script src="js/tmdb.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
