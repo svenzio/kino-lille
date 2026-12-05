@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', function () {
   initialiserMenuMobile();
   initialiserEnteteScroll();
   initialiserRechercheRapide();
-  initialiserModaleLightDismiss();
+  initialiserFermetureModales();
   initialiserFlechesDefilement();
   initialiserSystemeCompte();
   mettreAJourInterfaceCompte();
@@ -290,11 +290,9 @@ function initialiserFlechesDefilement() {
 }
 
 async function initialiserAccueilStreaming() {
-  const [populaires, top10, recents] = await Promise.all([
-    chargerPopulairesTMDB(),
-    chargerTop10TMDB(),
-    chargerRecentsTMDB()
-  ]);
+  const populaires = await chargerPopulairesTMDB();
+  const top10 = await chargerTop10TMDB();
+  const recents = await chargerRecentsTMDB();
 
   initialiserHero(populaires.slice(0, 4));
   remplirConteneurFilms('rangee-populaires', populaires);
@@ -707,10 +705,8 @@ async function ouvrirModaleFilm(film) {
 
   modale.showModal();
 
-  const [youtubeId, details] = await Promise.all([
-    chercherBandeAnnonce(film),
-    chargerDetailsFilm(film.id)
-  ]);
+  const youtubeId = await chercherBandeAnnonce(film);
+  const details = await chargerDetailsFilm(film.id);
 
   if (details) {
     document.getElementById('modale-infos').innerHTML =
@@ -738,29 +734,11 @@ async function ouvrirModaleFilm(film) {
   );
 }
 
-function initialiserModaleLightDismiss() {
-  if ('closedBy' in HTMLDialogElement.prototype) return;
-
-  const modales = document.querySelectorAll('dialog[closedby="any"]');
+function initialiserFermetureModales() {
+  const modales = document.querySelectorAll('dialog');
   modales.forEach(function (modale) {
-    let clicDehors = false;
-
-    function estEnDehors(e) {
-      const rect = modale.getBoundingClientRect();
-      return (
-        e.clientX < rect.left ||
-        e.clientX > rect.right ||
-        e.clientY < rect.top ||
-        e.clientY > rect.bottom
-      );
-    }
-
-    modale.addEventListener('pointerdown', function (e) {
-      clicDehors = estEnDehors(e);
-    });
-
-    modale.addEventListener('pointerup', function (e) {
-      if (clicDehors && estEnDehors(e)) {
+    modale.addEventListener('click', function (e) {
+      if (e.target === modale) {
         modale.close();
       }
     });
@@ -778,10 +756,8 @@ async function initialiserPageArchives() {
     statut.textContent = 'API TMDB CONNECTÉE · BASE : ' + getNomBase();
   }
 
-  const [populaires, top10] = await Promise.all([
-    chargerPopulairesTMDB(),
-    chargerTop10TMDB()
-  ]);
+  const populaires = await chargerPopulairesTMDB();
+  const top10 = await chargerTop10TMDB();
 
   const catalogueInitial = populaires.concat(top10);
   let modeActif = 'catalogue';

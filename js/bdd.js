@@ -13,13 +13,16 @@ function getBaseSupabaseUrl() {
   return CONFIG.SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 }
 
-function headersSupabase(token) {
+function headersSupabase(token, upsert) {
   const headers = {
     'Content-Type': 'application/json',
     apikey: CONFIG.SUPABASE_ANON_KEY
   };
   if (token) {
     headers.Authorization = 'Bearer ' + token;
+  }
+  if (upsert) {
+    headers.Prefer = 'resolution=merge-duplicates';
   }
   return headers;
 }
@@ -251,7 +254,7 @@ async function basculerWatchlist(film) {
       try {
         await fetch(getBaseSupabaseUrl() + '/rest/v1/watchlist', {
           method: 'POST',
-          headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
+          headers: headersSupabase(user.token, true),
           body: JSON.stringify({
             user_id: user.id,
             film_id: id,
@@ -339,7 +342,7 @@ async function voterPourFilm(idFilm) {
     try {
       await fetch(getBaseSupabaseUrl() + '/rest/v1/votes', {
         method: 'POST',
-        headers: Object.assign({ Prefer: 'resolution=merge-duplicates' }, headersSupabase(user.token)),
+        headers: headersSupabase(user.token, true),
         body: JSON.stringify({ film_id: id, total: nouveauTotal })
       });
     } catch (erreur) {}
