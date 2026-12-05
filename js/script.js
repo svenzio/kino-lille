@@ -547,9 +547,9 @@ function creerCarteFilm(film) {
   article.innerHTML =
     '<div class="cadre-image">' +
       '<img src="' + film.image + '" alt="Scène de ' + film.titre + '" loading="lazy">' +
+      '<div class="apercu-video"></div>' +
       '<span class="badge-format">' + film.format + '</span>' +
-      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU HD</span>' +
-      '<div class="points-scenes"></div>' +
+      '<span class="badge-apercu"><span class="point-rouge"></span>APERÇU</span>' +
     '</div>' +
     '<div class="carte-infos">' +
       '<h3 class="film-titre">' + film.titre + '</h3>' +
@@ -569,41 +569,80 @@ function creerCarteFilm(film) {
 
   article.querySelector('.film-extrait-texte').textContent = film.synopsis;
 
-  const imageEl = article.querySelector('.cadre-image img');
-  const pointsEl = article.querySelector('.points-scenes');
-  let minuteurScenes = null;
+  const zoneApercu = article.querySelector('.apercu-video');
+  let minuteurSurvol = null;
+  let minuteurAffichage = null;
+  let lecteurYT = null;
 
   function arreterApercu() {
-    clearInterval(minuteurScenes);
-    article.classList.remove('en-apercu');
-    imageEl.src = film.image;
-    pointsEl.innerHTML = '';
+    clearTimeout(minuteurSurvol);
+    clearTimeout(minuteurAffichage);
+    article.classList.remove('video-prete');
+    if (lecteurYT && typeof lecteurYT.destroy === 'function') {
+      try {
+        lecteurYT.destroy();
+      } catch (e) {}
+    }
+    lecteurYT = null;
+    zoneApercu.innerHTML = '';
   }
 
-  article.addEventListener('mouseenter', async function () {
-    const scenes = await chargerScenesFilm(film);
-    if (!article.matches(':hover')) return;
+  article.addEventListener('mouseenter', function () {
+    minuteurSurvol = setTimeout(async function () {
+      const youtubeId = await chercherBandeAnnonce(film);
+      if (!youtubeId || !article.matches(':hover')) return;
 
-    article.classList.add('en-apercu');
+      quandYouTubePret(function () {
+        if (!article.matches(':hover')) return;
+        compteurLecteurYT += 1;
+        const idDiv = 'yt-apercu-' + compteurLecteurYT;
+        zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
 
-    if (scenes.length > 1) {
-      let idx = 0;
-
-      function majPoints() {
-        pointsEl.innerHTML = scenes
-          .map(function (_, i) {
-            return '<span class="point-scene ' + (i === idx ? 'actif' : '') + '"></span>';
-          })
-          .join('');
-      }
-
-      majPoints();
-      minuteurScenes = setInterval(function () {
-        idx = (idx + 1) % scenes.length;
-        imageEl.src = scenes[idx];
-        majPoints();
-      }, 1500);
-    }
+        lecteurYT = new YT.Player(idDiv, {
+          width: '100%',
+          height: '380',
+          videoId: youtubeId,
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            cc_load_policy: 0,
+            modestbranding: 1,
+            rel: 0,
+            playsinline: 1,
+            start: 20
+          },
+          events: {
+            onReady: function (event) {
+              event.target.mute();
+              event.target.playVideo();
+            },
+            onStateChange: function (event) {
+              if (event.data === 1 && article.matches(':hover')) {
+                clearTimeout(minuteurAffichage);
+                minuteurAffichage = setTimeout(function () {
+                  if (article.matches(':hover')) {
+                    article.classList.add('video-prete');
+                  }
+                }, 1500);
+              } else if (event.data === 0) {
+                event.target.seekTo(20);
+                event.target.playVideo();
+              } else {
+                article.classList.remove('video-prete');
+              }
+            },
+            onError: function () {
+              arreterApercu();
+            }
+          }
+        });
+      });
+    }, 350);
   });
 
   article.addEventListener('mouseleave', arreterApercu);
