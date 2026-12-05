@@ -802,32 +802,6 @@ body.page-sortie .barre-transition {
   opacity: 1;
 }
 
-.points-scenes {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 5px;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.carte-film.en-apercu .points-scenes {
-  opacity: 1;
-}
-
-.point-scene {
-  width: 16px;
-  height: 3px;
-  background-color: rgba(255, 255, 255, 0.35);
-  border-radius: 2px;
-}
-
-.point-scene.actif {
-  background-color: var(--rouge);
-}
-
 .carte-infos {
   padding: 14px;
 }

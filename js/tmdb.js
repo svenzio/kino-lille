@@ -4,7 +4,6 @@ const TMDB_HERO = 'https://image.tmdb.org/t/p/w1280';
 const TMDB_POSTER = 'https://image.tmdb.org/t/p/w500';
 
 const cacheVideos = {};
-const cacheScenes = {};
 const cacheAffiches = {};
 
 const NOMS_GENRES = {
@@ -142,46 +141,6 @@ async function rechercherFilms(motCle) {
       film.realisateur.toLowerCase().includes(minuscule)
     );
   });
-}
-
-async function chargerScenesFilm(film) {
-  if (cacheScenes[film.id]) {
-    return cacheScenes[film.id];
-  }
-
-  const scenes = [film.image];
-
-  if (!tmdbActif()) {
-    cacheScenes[film.id] = scenes;
-    return scenes;
-  }
-
-  try {
-    const url =
-      TMDB_BASE +
-      '/movie/' +
-      film.id +
-      '/images?api_key=' +
-      encodeURIComponent(CONFIG.TMDB_API_KEY) +
-      '&include_image_language=null';
-
-    const reponse = await fetch(url);
-    if (reponse.ok) {
-      const donnees = await reponse.json();
-      const photos = (donnees.backdrops || []).slice(0, 4);
-      photos.forEach(function (p) {
-        const lien = TMDB_BACKDROP + p.file_path;
-        if (!scenes.includes(lien)) {
-          scenes.push(lien);
-        }
-      });
-    }
-  } catch (erreur) {
-    console.log('Impossible de charger les scenes supplementaires.');
-  }
-
-  cacheScenes[film.id] = scenes.slice(0, 4);
-  return cacheScenes[film.id];
 }
 
 async function chercherBandeAnnonce(film) {
