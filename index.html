@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Kino Lille : ciné-club indépendant et archive de cinéma à Lille. Programmation 35mm, catalogue TMDB, critiques et vote de la prochaine séance.">
+  <meta name="description" content="Kino Lille : catalogue cinéma en direct connecté à TMDB — tendances, nouveautés, genres, bandes-annonces en aperçu au survol et Watchlist.">
   <title>Kino Lille — Salle &amp; Archive de Cinéma</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,9 +25,10 @@
           <li class="avec-sous-menu">
             <a href="index.html" class="actif">Programme</a>
             <ul class="sous-menu">
-              <li><a href="index.html#selection">Sélection du mois</a></li>
+              <li><a href="index.html#tendances">Tendances de la semaine</a></li>
+              <li><a href="index.html#nouveautes">Nouveautés au cinéma</a></li>
+              <li><a href="index.html#genres">Explorer par genre</a></li>
               <li><a href="vote.html">Voter pour la séance</a></li>
-              <li><a href="vote.html#infos-salle">Horaires &amp; Tarifs</a></li>
             </ul>
           </li>
           <li><a href="archives.html">Archives</a></li>
@@ -44,9 +45,9 @@
   </header>
 
   <main>
-    <!-- Hero plein ecran avec diaporama 01 / 04 et apercu video en fond -->
+    <!-- Hero plein ecran dynamique (Tendances TMDB + apercu video en fond) -->
     <section class="hero" id="hero-diapo">
-      <img src="images/in-the-mood.jpg" alt="Photogramme du film In the Mood for Love" class="hero-image" id="hero-image">
+      <img src="images/in-the-mood.jpg" alt="Photogramme du film à l'affiche" class="hero-image" id="hero-image">
       <div class="hero-video-fond" id="hero-video-fond" aria-hidden="true"></div>
       <div class="hero-voile"></div>
 
@@ -54,10 +55,10 @@
         <div class="hero-texte">
           <p class="etiquette-seance">
             <span class="point-rouge"></span>
-            <span id="hero-seance">SÉANCE SPÉCIALE · SAM. 12 DÉC · 20H30 · 4K RESTAURATION</span>
+            <span id="hero-seance">TENDANCE DE LA SEMAINE · API TMDB</span>
           </p>
           <h1 class="hero-titre" id="hero-titre">In the Mood for Love</h1>
-          <p class="hero-infos" id="hero-infos">WONG KAR-WAI · HONG KONG, 2000 · 98 MIN · VOSTFR · TMDB 8.5</p>
+          <p class="hero-infos" id="hero-infos">CHARGEMENT DU CATALOGUE TMDB…</p>
 
           <div class="hero-actions">
             <button type="button" class="btn btn-clair" id="hero-bande-annonce">&#9654; Bande-annonce</button>
@@ -80,21 +81,65 @@
       </div>
     </section>
 
-    <!-- Grille 4 colonnes Selection du mois -->
-    <section class="section" id="selection">
+    <!-- Rangee 1 : Tendances de la semaine -->
+    <section class="section-compacte" id="tendances">
+      <div class="conteneur">
+        <div class="entete-rangee">
+          <h2 class="titre-mono">TENDANCES DE LA SEMAINE <span>— EN DIRECT TMDB</span></h2>
+          <div class="controles-rangee">
+            <button type="button" class="btn-defiler" data-cible="rangee-tendances" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-tendances" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="rangee-films" id="rangee-tendances"></div>
+      </div>
+    </section>
+
+    <!-- Rangee 2 : Nouveautes au cinema -->
+    <section class="section-compacte" id="nouveautes">
+      <div class="conteneur">
+        <div class="entete-rangee">
+          <h2 class="titre-mono">NOUVEAUTÉS AU CINÉMA <span>— ACTUELLEMENT EN SALLE</span></h2>
+          <div class="controles-rangee">
+            <button type="button" class="btn-defiler" data-cible="rangee-nouveautes" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-nouveautes" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="rangee-films" id="rangee-nouveautes"></div>
+      </div>
+    </section>
+
+    <!-- Section 3 : Explorer par genre (grille 4 colonnes) -->
+    <section class="section-compacte" id="genres">
       <div class="conteneur">
         <div class="entete-section">
-          <h2 class="titre-mono">SÉLECTION DU MOIS <span>— API TMDB</span></h2>
+          <h2 class="titre-mono">EXPLORER PAR GENRE <span>— CATALOGUE TMDB</span></h2>
 
-          <div class="filtres" aria-label="Filtrer les films">
-            <button type="button" class="filtre-btn actif" data-filtre="tous">Tous</button>
-            <button type="button" class="filtre-btn" data-filtre="35mm">35mm</button>
-            <button type="button" class="filtre-btn" data-filtre="nocturne">Nocturnes</button>
-            <button type="button" class="filtre-btn" data-filtre="vote">Vote en cours</button>
+          <div class="filtres" aria-label="Filtrer par genre">
+            <button type="button" class="filtre-btn actif" data-genre="878">Science-Fiction</button>
+            <button type="button" class="filtre-btn" data-genre="28">Action</button>
+            <button type="button" class="filtre-btn" data-genre="53">Thriller</button>
+            <button type="button" class="filtre-btn" data-genre="18">Drame</button>
+            <button type="button" class="filtre-btn" data-genre="16">Animation</button>
+            <button type="button" class="filtre-btn" data-genre="27">Horreur</button>
           </div>
         </div>
 
-        <div class="grille-films" id="grille-selection"></div>
+        <div class="grille-films" id="grille-genres"></div>
+      </div>
+    </section>
+
+    <!-- Rangee 4 : Chefs-d'oeuvre & Classiques -->
+    <section class="section-compacte" id="classiques">
+      <div class="conteneur">
+        <div class="entete-rangee">
+          <h2 class="titre-mono">CHEFS-D'ŒUVRE &amp; CLASSIQUES <span>— LES MIEUX NOTÉS</span></h2>
+          <div class="controles-rangee">
+            <button type="button" class="btn-defiler" data-cible="rangee-classiques" data-dir="-1" aria-label="Défiler à gauche">&lsaquo;</button>
+            <button type="button" class="btn-defiler" data-cible="rangee-classiques" data-dir="1" aria-label="Défiler à droite">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="rangee-films" id="rangee-classiques"></div>
       </div>
     </section>
   </main>
@@ -111,6 +156,10 @@
       <div class="zone-video" id="zone-video"></div>
       <p class="hero-infos" id="modale-infos" style="margin-bottom: 0;"></p>
       <p class="modale-synopsis" id="modale-synopsis"></p>
+      <div class="modale-actions">
+        <button type="button" class="btn btn-clair" id="modale-btn-watchlist">Ajouter à ma watchlist</button>
+        <a href="critiques.html" class="btn btn-contour">Écrire une critique</a>
+      </div>
     </div>
   </dialog>
 
@@ -130,7 +179,7 @@
         </ul>
       </div>
       <div class="pied-bas">
-        <span>© 2026 KINO LILLE — Ciné-club indépendant fictif (Projet HTML / CSS).</span>
+        <span>© 2026 KINO LILLE — Projet Techno Web L1 Informatique (SEDDIK Mohamed-Anis).</span>
         <a href="credits.html">Mentions légales</a>
       </div>
     </div>

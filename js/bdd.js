@@ -1,50 +1,56 @@
-// Gestion de la base de donnees : Supabase (si configure) ou localStorage
+// Gestion de la sauvegarde locale (localStorage) et optionnelle (Supabase)
 
 function supabaseActif() {
-  return CONFIG.SUPABASE_URL !== '' && CONFIG.SUPABASE_ANON_KEY !== '';
+  return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 }
 
 function getNomBase() {
   if (supabaseActif()) {
     return 'Supabase Cloud (PostgreSQL)';
   }
-  return 'Base locale du navigateur';
+  return 'Sauvegarde locale (navigateur)';
 }
 
 /* ===========================
-   1. Watchlist (favoris)
+   1. Watchlist (tous les films TMDB)
    =========================== */
 function lireWatchlist() {
-  const texte = localStorage.getItem('kino_watchlist');
+  const texte = localStorage.getItem('kino_watchlist_films');
   if (!texte) {
-    // On pre-remplit 2 films pour la demo
-    const depart = [843, 655];
-    localStorage.setItem('kino_watchlist', JSON.stringify(depart));
+    const depart = FILMS_PAR_DEFAUT.slice(0, 2);
+    localStorage.setItem('kino_watchlist_films', JSON.stringify(depart));
     return depart;
   }
-  return JSON.parse(texte);
+  try {
+    return JSON.parse(texte);
+  } catch (e) {
+    return [];
+  }
 }
 
 function estDansWatchlist(idFilm) {
+  const id = Number(idFilm);
   const liste = lireWatchlist();
-  return liste.includes(Number(idFilm));
+  return liste.some(function (f) {
+    return Number(f.id) === id;
+  });
 }
 
-function basculerWatchlist(idFilm) {
-  const id = Number(idFilm);
+function basculerWatchlist(film) {
+  const id = Number(film.id);
   let liste = lireWatchlist();
 
-  if (liste.includes(id)) {
-    liste = liste.filter(function (item) {
-      return item !== id;
+  if (estDansWatchlist(id)) {
+    liste = liste.filter(function (f) {
+      return Number(f.id) !== id;
     });
   } else {
-    liste.push(id);
+    liste.unshift(film);
   }
 
-  localStorage.setItem('kino_watchlist', JSON.stringify(liste));
+  localStorage.setItem('kino_watchlist_films', JSON.stringify(liste));
   mettreAJourCompteurWatchlist();
-  return liste.includes(id);
+  return estDansWatchlist(id);
 }
 
 function mettreAJourCompteurWatchlist() {
@@ -58,7 +64,6 @@ function mettreAJourCompteurWatchlist() {
    2. Votes (Prochaine seance)
    =========================== */
 async function lireVotes() {
-  // Si Supabase est branche, on lit la table "votes"
   if (supabaseActif()) {
     try {
       const reponse = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes?select=*', {
@@ -107,13 +112,11 @@ async function voterPourFilm(idFilm) {
   const nouveauTotal = (votes[id] || 0) + 1;
   votes[id] = nouveauTotal;
 
-  // Enregistrement local
   localStorage.setItem('kino_votes', JSON.stringify(votes));
   const mesVotes = JSON.parse(localStorage.getItem('kino_mes_votes') || '[]');
   mesVotes.push(id);
   localStorage.setItem('kino_mes_votes', JSON.stringify(mesVotes));
 
-  // Enregistrement Supabase si configure
   if (supabaseActif()) {
     try {
       await fetch(CONFIG.SUPABASE_URL + '/rest/v1/votes', {

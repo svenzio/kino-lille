@@ -486,6 +486,66 @@ main {
   gap: 26px;
 }
 
+/* Rangee horizontale defilante facon Netflix / Prime Video */
+.entete-rangee {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.controles-rangee {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-defiler {
+  width: 36px;
+  height: 36px;
+  background-color: var(--noir-clair);
+  border: 1px solid var(--bordure-forte);
+  color: var(--blanc);
+  font-family: var(--police-mono);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-defiler:hover {
+  background-color: var(--blanc);
+  color: var(--noir);
+}
+
+.rangee-films {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bordure-forte) transparent;
+}
+
+.rangee-films .carte-film {
+  flex: 0 0 310px;
+}
+
+.section-compacte {
+  padding: 40px 0;
+}
+
+.modale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
 .carte-film {
   display: flex;
   flex-direction: column;
