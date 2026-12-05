@@ -30,6 +30,8 @@ function quandYouTubePret(callback) {
 function arreterVideoHero() {
   clearTimeout(delaiVideoHero);
   clearTimeout(delaiAffichageHero);
+  delaiVideoHero = null;
+  delaiAffichageHero = null;
   const zone = document.getElementById('hero-video-fond');
   if (zone) {
     zone.classList.remove('actif');
@@ -361,11 +363,14 @@ function initialiserHero(filmsHero) {
   const zoneVideoFond = document.getElementById('hero-video-fond');
   const btnSon = document.getElementById('hero-son');
 
-  function lancerVideoHero(film) {
+  function lancerVideoHero(film, delaiMs) {
     arreterVideoHero();
     if (!zoneVideoFond) return;
 
+    const attente = typeof delaiMs === 'number' ? delaiMs : 10000;
+
     delaiVideoHero = setTimeout(async function () {
+      delaiVideoHero = null;
       const youtubeId = await chercherBandeAnnonce(film);
       if (!youtubeId || filmsHero[filmCourantHero].id !== film.id) return;
       if (window.scrollY > 480) return;
@@ -422,7 +427,7 @@ function initialiserHero(filmsHero) {
           }
         });
       });
-    }, 600);
+    }, attente);
   }
 
   function afficherSlide(index) {
@@ -468,7 +473,7 @@ function initialiserHero(filmsHero) {
   if (sectionHero) {
     sectionHero.addEventListener('mouseenter', function () {
       clearInterval(minuteurHero);
-      if (!lecteurHeroYT) {
+      if (!lecteurHeroYT && !delaiVideoHero) {
         lancerVideoHero(filmsHero[filmCourantHero]);
       }
     });
@@ -478,7 +483,7 @@ function initialiserHero(filmsHero) {
   }
 
   window.addEventListener('scroll', function () {
-    if (window.scrollY > 480 && lecteurHeroYT) {
+    if (window.scrollY > 480 && (lecteurHeroYT || delaiVideoHero)) {
       arreterVideoHero();
     }
   });
@@ -494,7 +499,7 @@ function initialiserHero(filmsHero) {
           lecteurHeroYT.mute();
         }
       } else {
-        lancerVideoHero(filmsHero[filmCourantHero]);
+        lancerVideoHero(filmsHero[filmCourantHero], 0);
       }
     });
   }
@@ -528,7 +533,7 @@ function initialiserHero(filmsHero) {
     minuteurHero = setInterval(function () {
       const suivant = (filmCourantHero + 1) % filmsHero.length;
       afficherSlide(suivant);
-    }, 14000);
+    }, 35000);
   }
 
   afficherSlide(0);
