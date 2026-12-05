@@ -1,13 +1,49 @@
 let filmCourantHero = 0;
 let minuteurHero = null;
+let delaiVideoHero = null;
+let delaiAffichageHero = null;
+let lecteurHeroYT = null;
+let sonHeroActif = false;
 let modeCompte = 'connexion';
 let actionApresConnexion = null;
 let compteurLecteurYT = 0;
 let ytApiPrete = typeof YT !== 'undefined' && typeof YT.Player === 'function';
+const fileAttenteYT = [];
 
 window.onYouTubeIframeAPIReady = function () {
   ytApiPrete = true;
+  while (fileAttenteYT.length > 0) {
+    const fn = fileAttenteYT.shift();
+    fn();
+  }
 };
+
+function quandYouTubePret(callback) {
+  if (ytApiPrete || (typeof YT !== 'undefined' && typeof YT.Player === 'function')) {
+    ytApiPrete = true;
+    callback();
+  } else {
+    fileAttenteYT.push(callback);
+  }
+}
+
+function arreterVideoHero() {
+  clearTimeout(delaiVideoHero);
+  clearTimeout(delaiAffichageHero);
+  const zone = document.getElementById('hero-video-fond');
+  if (zone) {
+    zone.classList.remove('actif');
+  }
+  if (lecteurHeroYT && typeof lecteurHeroYT.destroy === 'function') {
+    try {
+      lecteurHeroYT.destroy();
+    } catch (e) {}
+  }
+  lecteurHeroYT = null;
+  if (zone) {
+    zone.innerHTML = '';
+  }
+}
 
 document.addEventListener('DOMContentLoaded', function () {
   initialiserMenuMobile();
@@ -292,6 +328,71 @@ async function initialiserSectionGenres() {
 function initialiserHero(filmsHero) {
   const barres = document.querySelectorAll('.diapo-barre');
   const sectionHero = document.getElementById('hero-diapo');
+  const zoneVideoFond = document.getElementById('hero-video-fond');
+  const btnSon = document.getElementById('hero-son');
+
+  function lancerVideoHero(film) {
+    arreterVideoHero();
+    if (!zoneVideoFond) return;
+
+    delaiVideoHero = setTimeout(async function () {
+      const youtubeId = await chercherBandeAnnonce(film);
+      if (!youtubeId || filmsHero[filmCourantHero].id !== film.id) return;
+      if (window.scrollY > 480) return;
+
+      quandYouTubePret(function () {
+        if (filmsHero[filmCourantHero].id !== film.id) return;
+        compteurLecteurYT += 1;
+        const idDiv = 'yt-hero-' + compteurLecteurYT;
+        zoneVideoFond.innerHTML = '<div id="' + idDiv + '"></div>';
+
+        lecteurHeroYT = new YT.Player(idDiv, {
+          width: '100%',
+          height: '100%',
+          videoId: youtubeId,
+          host: 'https://www.youtube-nocookie.com',
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            rel: 0,
+            playsinline: 1,
+            start: 18
+          },
+          events: {
+            onReady: function (event) {
+              if (sonHeroActif) {
+                event.target.unMute();
+              } else {
+                event.target.mute();
+              }
+              event.target.playVideo();
+            },
+            onStateChange: function (event) {
+              if (event.data === 1) {
+                clearTimeout(delaiAffichageHero);
+                delaiAffichageHero = setTimeout(function () {
+                  zoneVideoFond.classList.add('actif');
+                }, 1200);
+              } else if (event.data === 0) {
+                event.target.seekTo(18);
+                event.target.playVideo();
+              } else {
+                zoneVideoFond.classList.remove('actif');
+              }
+            },
+            onError: function () {
+              arreterVideoHero();
+            }
+          }
+        });
+      });
+    }, 600);
+  }
 
   function afficherSlide(index) {
     filmCourantHero = index;
@@ -316,6 +417,8 @@ function initialiserHero(filmsHero) {
     if (btnWatch) {
       btnWatch.textContent = estDansWatchlist(film.id) ? '✓ Dans Ma Liste' : '+ Ma Liste';
     }
+
+    lancerVideoHero(film);
   }
 
   barres.forEach(function (barre, i) {
@@ -334,15 +437,41 @@ function initialiserHero(filmsHero) {
   if (sectionHero) {
     sectionHero.addEventListener('mouseenter', function () {
       clearInterval(minuteurHero);
+      if (!lecteurHeroYT) {
+        lancerVideoHero(filmsHero[filmCourantHero]);
+      }
     });
     sectionHero.addEventListener('mouseleave', function () {
       relancerMinuteur();
     });
   }
 
+  window.addEventListener('scroll', function () {
+    if (window.scrollY > 480 && lecteurHeroYT) {
+      arreterVideoHero();
+    }
+  });
+
+  if (btnSon) {
+    btnSon.addEventListener('click', function () {
+      sonHeroActif = !sonHeroActif;
+      btnSon.textContent = sonHeroActif ? 'Son : actif' : 'Son : coupé';
+      if (lecteurHeroYT && typeof lecteurHeroYT.mute === 'function') {
+        if (sonHeroActif) {
+          lecteurHeroYT.unMute();
+        } else {
+          lecteurHeroYT.mute();
+        }
+      } else {
+        lancerVideoHero(filmsHero[filmCourantHero]);
+      }
+    });
+  }
+
   const btnBandeAnnonce = document.getElementById('hero-bande-annonce');
   if (btnBandeAnnonce) {
     btnBandeAnnonce.addEventListener('click', function () {
+      arreterVideoHero();
       ouvrirModaleFilm(filmsHero[filmCourantHero]);
     });
   }
@@ -368,7 +497,7 @@ function initialiserHero(filmsHero) {
     minuteurHero = setInterval(function () {
       const suivant = (filmCourantHero + 1) % filmsHero.length;
       afficherSlide(suivant);
-    }, 8000);
+    }, 14000);
   }
 
   afficherSlide(0);
@@ -430,8 +559,8 @@ function creerCarteFilm(film) {
       const youtubeId = await chercherBandeAnnonce(film);
       if (!youtubeId || !article.matches(':hover')) return;
 
-      if (ytApiPrete || (typeof YT !== 'undefined' && typeof YT.Player === 'function')) {
-        ytApiPrete = true;
+      quandYouTubePret(function () {
+        if (!article.matches(':hover')) return;
         compteurLecteurYT += 1;
         const idDiv = 'yt-apercu-' + compteurLecteurYT;
         zoneApercu.innerHTML = '<div id="' + idDiv + '"></div>';
@@ -478,8 +607,8 @@ function creerCarteFilm(film) {
             }
           }
         });
-      }
-    }, 450);
+      });
+    }, 400);
   });
 
   article.addEventListener('mouseleave', arreterApercu);
@@ -511,6 +640,8 @@ function creerCarteFilm(film) {
 async function ouvrirModaleFilm(film) {
   const modale = document.getElementById('modale-film');
   if (!modale) return;
+
+  arreterVideoHero();
 
   document.getElementById('modale-titre').textContent = film.titre;
   document.getElementById('modale-infos').innerHTML =
